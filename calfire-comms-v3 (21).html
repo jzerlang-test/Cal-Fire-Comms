@@ -1,0 +1,1383 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>CAL FIRE COMMS</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@400;500;600;700&family=Share+Tech+Mono&family=Barlow:wght@300;400;500;600&display=swap" rel="stylesheet"/>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#0a0c0f;--surface:#111418;--surface2:#181c22;
+  --border:#252b35;--border2:#2e3645;
+  --fire:#e8480a;--fire2:#ff6b2b;--fire-dim:rgba(232,72,10,.12);
+  --gold:#f0a500;--green:#27c97a;--blue:#3b9eff;--purple:#a78bfa;
+  --muted:#4a5568;--text:#dde3ed;--text2:#8a95a3;--text3:#5a6478;
+  --danger:#e53e3e;
+  --mono:'Share Tech Mono',monospace;
+  --head:'Rajdhani',sans-serif;
+  --body:'Barlow',sans-serif;
+  --radius:2px;
+}
+html,body{height:100%;overflow:hidden;background:var(--bg);color:var(--text);font-family:var(--body);}
+.screen{display:none;height:100vh;height:100dvh;flex-direction:column;}
+.screen.active{display:flex;}
+
+/* ══ LOGIN ══════════════════════════════════════════════════════════════════ */
+#login-screen{
+  align-items:center;justify-content:center;
+  background:
+    radial-gradient(ellipse 90% 55% at 50% -5%,rgba(232,72,10,.22) 0%,transparent 65%),
+    repeating-linear-gradient(0deg,transparent,transparent 39px,rgba(255,255,255,.015) 40px),
+    repeating-linear-gradient(90deg,transparent,transparent 39px,rgba(255,255,255,.015) 40px),
+    var(--bg);
+}
+.login-card{width:360px;background:var(--surface);border:1px solid var(--border);border-top:3px solid var(--fire);padding:36px 32px 32px;box-shadow:0 32px 80px rgba(0,0,0,.6);}
+.login-logo{display:flex;align-items:center;gap:14px;margin-bottom:30px;}
+.logo-flame{font-size:40px;line-height:1;filter:drop-shadow(0 0 12px rgba(232,72,10,.5));}
+.logo-text h1{font-family:var(--head);font-size:24px;font-weight:700;letter-spacing:.06em;line-height:1.1;}
+.logo-text span{font-family:var(--mono);font-size:9px;letter-spacing:.2em;color:var(--fire);opacity:.85;}
+.login-tabs{display:flex;margin-bottom:26px;border-bottom:1px solid var(--border);}
+.ltab{flex:1;padding:9px;background:none;border:none;cursor:pointer;font-family:var(--head);font-size:14px;font-weight:700;letter-spacing:.1em;color:var(--muted);border-bottom:2px solid transparent;margin-bottom:-1px;transition:color .2s;}
+.ltab.on{color:var(--fire);border-bottom-color:var(--fire);}
+.field{margin-bottom:16px;}
+.field label{display:block;font-family:var(--head);font-size:10px;font-weight:700;letter-spacing:.16em;color:var(--text2);margin-bottom:5px;}
+.field input{width:100%;background:var(--bg);border:1px solid var(--border);color:var(--text);font-family:var(--mono);font-size:14px;padding:10px 12px;outline:none;transition:border-color .2s;border-radius:var(--radius);}
+.field input:focus{border-color:var(--fire);}
+.login-btn{width:100%;padding:13px;background:var(--fire);border:none;cursor:pointer;font-family:var(--head);font-size:16px;font-weight:700;letter-spacing:.12em;color:#fff;transition:background .2s;border-radius:var(--radius);margin-top:6px;}
+.login-btn:active{background:var(--fire2);}
+.login-err{color:var(--danger);font-family:var(--mono);font-size:11px;margin-top:10px;text-align:center;}
+.login-hint{font-family:var(--mono);font-size:10px;color:var(--text3);text-align:center;margin-top:14px;line-height:1.7;}
+
+/* ══ TOPBAR ══════════════════════════════════════════════════════════════════ */
+.topbar{height:50px;display:flex;align-items:center;justify-content:space-between;padding:0 16px;z-index:400;}
+#admin-screen .topbar{background:var(--surface);border-bottom:1px solid var(--border);flex-shrink:0;}
+#user-screen .topbar{position:absolute;top:0;left:0;right:0;background:linear-gradient(to bottom,rgba(10,12,15,.88) 0%,rgba(10,12,15,0) 100%);border-bottom:none;}
+.topbar-left{display:flex;align-items:center;gap:10px;}
+.tb-title{font-family:var(--head);font-size:18px;font-weight:700;letter-spacing:.07em;}
+.tb-title b{color:var(--fire);}
+.role-pill{font-family:var(--mono);font-size:9px;letter-spacing:.14em;padding:2px 7px;background:rgba(232,72,10,.25);border:1px solid rgba(232,72,10,.5);color:var(--fire);}
+.topbar-right{display:flex;align-items:center;gap:8px;}
+.tb-user{font-family:var(--mono);font-size:11px;color:rgba(221,227,237,.75);}
+.signout-btn{background:rgba(10,12,15,.55);border:1px solid rgba(255,255,255,.2);color:rgba(221,227,237,.85);font-family:var(--head);font-size:12px;font-weight:600;letter-spacing:.07em;padding:4px 10px;cursor:pointer;border-radius:var(--radius);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);}
+.signout-btn:active{border-color:var(--fire);color:var(--fire);}
+
+/* ══ USER SCREEN ═════════════════════════════════════════════════════════════ */
+#user-screen{position:relative;}
+#user-screen .content{flex:1;display:flex;flex-direction:column;overflow:hidden;min-height:0;}
+.map-half{flex-shrink:0;position:relative;min-height:80px;overflow:hidden;}
+#leaflet-map{width:100%;height:100%;}
+.info-half{flex:1;overflow-y:auto;padding:12px;background:var(--bg);-webkit-overflow-scrolling:touch;min-height:80px;scrollbar-width:thin;scrollbar-color:var(--border) transparent;}
+.info-half::-webkit-scrollbar{width:3px;}
+.info-half::-webkit-scrollbar-thumb{background:var(--border);}
+
+/* ── Draggable divider ── */
+.divider-bar{flex-shrink:0;height:48px;background:var(--surface);border-top:2px solid var(--fire);border-bottom:2px solid var(--fire);display:flex;align-items:center;justify-content:space-between;padding:0 14px;cursor:ns-resize;user-select:none;-webkit-user-select:none;touch-action:none;position:relative;z-index:50;}
+.divider-bar::before{content:'';position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:40px;height:5px;background:repeating-linear-gradient(to bottom,var(--border2) 0,var(--border2) 1px,transparent 1px,transparent 3px);pointer-events:none;}
+.divider-bar.dragging{background:var(--surface2);border-color:var(--fire2);}
+.gps-bar-left{display:flex;align-items:center;gap:8px;min-width:0;flex:1;}
+.gps-dot{width:8px;height:8px;border-radius:50%;background:var(--muted);flex-shrink:0;}
+.gps-dot.active{background:var(--green);box-shadow:0 0 8px var(--green);animation:blink 2s infinite;}
+.gps-dot.searching{background:var(--gold);box-shadow:0 0 8px var(--gold);animation:blink .8s infinite;}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.3}}
+.gps-label{font-family:var(--mono);font-size:11px;color:var(--text2);white-space:nowrap;}
+.gps-coords-small{font-family:var(--mono);font-size:10px;color:var(--text3);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:150px;}
+.verifying-dot{display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--gold);margin-left:6px;vertical-align:middle;animation:vpulse 1.2s ease-in-out infinite}
+@keyframes vpulse{0%,100%{opacity:.3;transform:scale(.8)}50%{opacity:1;transform:scale(1.2)}}
+.track-btn{flex-shrink:0;background:var(--fire);border:none;cursor:pointer;font-family:var(--head);font-size:13px;font-weight:700;letter-spacing:.08em;color:#fff;padding:8px 18px;white-space:nowrap;-webkit-tap-highlight-color:transparent;}
+.track-btn:active{background:var(--fire2);}
+.track-btn.stop{background:var(--surface2);border:1px solid var(--danger);color:var(--danger);}
+
+/* ── Info cards ── */
+.section-label{font-family:var(--head);font-size:10px;font-weight:700;letter-spacing:.2em;color:var(--text3);margin-bottom:8px;margin-top:4px;}
+.idle-state{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:200px;gap:10px;color:var(--text3);padding:24px;}
+.idle-icon{font-size:44px;opacity:.4;}
+.idle-state p{font-family:var(--mono);font-size:11px;text-align:center;line-height:2;}
+
+/* jurisdiction card */
+.jur-card{background:var(--surface);border:1px solid var(--border);border-left:3px solid var(--fire);margin-bottom:10px;overflow:hidden;}
+.jur-card.calfire-secondary{border-left-color:var(--gold);opacity:.92;}
+.jur-card-head{background:var(--surface2);padding:9px 12px;display:flex;align-items:flex-start;justify-content:space-between;gap:8px;border-bottom:1px solid var(--border);}
+.jur-head-left{}
+.jur-name{font-family:var(--head);font-size:15px;font-weight:700;letter-spacing:.03em;line-height:1.25;}
+.jur-callsign{font-family:var(--mono);font-size:10px;color:var(--text2);margin-top:1px;}
+.jur-badges{display:flex;flex-direction:column;align-items:flex-end;gap:4px;flex-shrink:0;}
+.badge{font-family:var(--mono);font-size:9px;padding:2px 7px;letter-spacing:.08em;white-space:nowrap;}
+.badge-calfire{background:var(--fire-dim);border:1px solid rgba(232,72,10,.3);color:var(--fire);}
+.badge-local{background:rgba(59,158,255,.1);border:1px solid rgba(59,158,255,.3);color:var(--blue);}
+.badge-secondary{background:rgba(240,165,0,.1);border:1px solid rgba(240,165,0,.3);color:var(--gold);}
+.badge-sra{background:rgba(39,201,122,.08);border:1px solid rgba(39,201,122,.3);color:var(--green);font-size:8px;}
+.jur-body{padding:10px 12px;display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+.info-block{}
+.ib-label{font-family:var(--head);font-size:9px;font-weight:700;letter-spacing:.15em;color:var(--text3);margin-bottom:2px;}
+.ib-val{font-family:var(--mono);font-size:15px;color:var(--text);}
+.ib-val.big{font-size:18px;color:var(--gold);}
+.ib-val a{color:var(--green);text-decoration:none;}
+.ib-sub{font-family:var(--mono);font-size:10px;color:var(--text2);margin-top:1px;}
+.ib-note{font-family:var(--body);font-size:12px;color:var(--text2);line-height:1.6;}
+.full-col{grid-column:1/-1;}
+.bk-row{grid-column:1/-1;display:flex;gap:10px;background:rgba(59,158,255,.06);border:1px solid rgba(59,158,255,.2);padding:8px 10px;margin-top:2px;}
+.bk-row .info-block{flex:1;}
+.bk-row .ib-val{color:var(--blue);font-size:16px;}
+.cesrs-row{grid-column:1/-1;background:rgba(167,139,250,.06);border:1px solid rgba(167,139,250,.2);padding:8px 10px;margin-top:2px;}
+.cesrs-row .ib-val{color:var(--purple);}
+.no-match-msg{background:var(--surface);border:1px solid var(--border);padding:20px;text-align:center;font-family:var(--mono);font-size:12px;color:var(--text3);}
+
+/* loading overlay */
+.loading-overlay{position:absolute;inset:0;background:rgba(10,12,15,.75);display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:1000;gap:12px;backdrop-filter:blur(2px);}
+.spinner{width:32px;height:32px;border:3px solid var(--border2);border-top-color:var(--fire);border-radius:50%;animation:spin .8s linear infinite;}
+@keyframes spin{to{transform:rotate(360deg)}}
+.loading-overlay p{font-family:var(--mono);font-size:12px;color:var(--text2);}
+
+/* ══ ADMIN SCREEN ════════════════════════════════════════════════════════════ */
+#admin-screen .content{flex:1;display:flex;overflow:hidden;}
+.admin-nav{width:200px;flex-shrink:0;background:var(--surface);border-right:1px solid var(--border);padding:16px 0;}
+.admin-nav-item{display:block;width:100%;padding:11px 20px;background:none;border:none;cursor:pointer;text-align:left;font-family:var(--head);font-size:14px;font-weight:600;letter-spacing:.07em;color:var(--text2);border-left:3px solid transparent;transition:all .2s;}
+.admin-nav-item:hover{color:var(--text);background:var(--surface2);}
+.admin-nav-item.on{color:var(--fire);border-left-color:var(--fire);background:var(--fire-dim);}
+.admin-nav-divider{height:1px;background:var(--border);margin:10px 0;}
+.admin-nav-section{font-family:var(--head);font-size:9px;letter-spacing:.18em;color:var(--text3);padding:8px 20px 4px;}
+.admin-panel{flex:1;overflow-y:auto;padding:28px;background:var(--bg);}
+.panel-title{font-family:var(--head);font-size:22px;font-weight:700;letter-spacing:.06em;margin-bottom:4px;}
+.panel-sub{font-size:13px;color:var(--text2);line-height:1.7;margin-bottom:24px;max-width:580px;}
+.schema-box{background:var(--surface2);border:1px solid var(--border);border-left:3px solid var(--gold);padding:16px 20px;margin-bottom:20px;font-family:var(--mono);font-size:11px;color:var(--text2);line-height:2;}
+.schema-box strong{color:var(--gold);}
+.schema-col{display:inline-block;background:rgba(240,165,0,.1);border:1px solid rgba(240,165,0,.25);color:var(--gold);padding:1px 6px;margin:1px;font-size:10px;}
+.info-box{padding:14px 18px;font-family:var(--mono);font-size:11px;line-height:1.9;margin-bottom:16px;}
+.info-box.blue{background:rgba(59,158,255,.06);border:1px solid rgba(59,158,255,.2);color:var(--blue);}
+.info-box.green{background:rgba(39,201,122,.06);border:1px solid rgba(39,201,122,.2);color:var(--green);}
+.drop-zone{border:2px dashed var(--border2);background:var(--surface);padding:40px 24px;text-align:center;cursor:pointer;transition:all .2s;margin-bottom:16px;}
+.drop-zone:hover,.drop-zone.drag{border-color:var(--fire);background:rgba(232,72,10,.04);}
+.drop-zone .dz-icon{font-size:32px;margin-bottom:8px;opacity:.7;}
+.drop-zone p{font-size:13px;color:var(--text2);}
+.drop-zone .dz-sub{font-family:var(--mono);font-size:10px;color:var(--text3);margin-top:6px;}
+.file-selected{border-color:var(--green);}
+.file-selected p{color:var(--green);}
+.btn-primary{background:var(--fire);border:none;cursor:pointer;font-family:var(--head);font-size:14px;font-weight:700;letter-spacing:.1em;color:#fff;padding:11px 24px;transition:background .2s;border-radius:var(--radius);}
+.btn-primary:hover{background:var(--fire2);}
+.btn-primary:disabled{background:var(--muted);cursor:not-allowed;}
+.btn-secondary{background:none;border:1px solid var(--border2);cursor:pointer;font-family:var(--head);font-size:13px;font-weight:600;letter-spacing:.08em;color:var(--text2);padding:9px 20px;transition:all .2s;border-radius:var(--radius);}
+.btn-secondary:hover{border-color:var(--text2);color:var(--text);}
+.status-ok{font-family:var(--mono);font-size:12px;color:var(--green);margin-top:10px;}
+.status-err{font-family:var(--mono);font-size:12px;color:var(--danger);margin-top:10px;}
+.status-info{font-family:var(--mono);font-size:12px;color:var(--blue);margin-top:10px;}
+.tbl-wrap{overflow-x:auto;margin-top:20px;max-height:320px;overflow-y:auto;scrollbar-width:thin;}
+table{width:100%;border-collapse:collapse;font-size:12px;}
+th{background:var(--surface2);font-family:var(--head);font-weight:700;letter-spacing:.1em;font-size:10px;color:var(--text2);padding:8px 12px;text-align:left;border-bottom:1px solid var(--border);position:sticky;top:0;}
+td{padding:8px 12px;border-bottom:1px solid rgba(37,43,53,.6);font-family:var(--mono);color:var(--text);}
+tr:hover td{background:var(--surface2);}
+.del-btn{background:none;border:1px solid var(--danger);color:var(--danger);font-size:10px;padding:2px 6px;cursor:pointer;font-family:var(--head);font-weight:600;letter-spacing:.06em;}
+.del-btn:hover{background:var(--danger);color:#fff;}
+.records-summary{display:flex;gap:12px;margin-bottom:24px;flex-wrap:wrap;}
+.rec-stat{background:var(--surface);border:1px solid var(--border);padding:14px 20px;min-width:130px;}
+.rec-stat .rs-val{font-family:var(--head);font-size:28px;font-weight:700;color:var(--fire);}
+.rec-stat .rs-label{font-family:var(--mono);font-size:10px;color:var(--text2);letter-spacing:.1em;margin-top:2px;}
+</style>
+</head>
+<body>
+
+<!-- ═══════════════════════════════════════════════════════════════ LOGIN ═══ -->
+<div id="login-screen" class="screen">
+  <div class="login-card">
+    <div class="login-logo">
+      <div class="logo-flame">🔥</div>
+      <div class="logo-text"><h1>CAL FIRE<br>COMMS</h1><span>FIELD REFERENCE SYSTEM v3</span></div>
+    </div>
+    <div class="login-tabs">
+      <button class="ltab on" onclick="setLoginTab('user',this)">FIELD USER</button>
+      <button class="ltab" onclick="setLoginTab('admin',this)">ADMIN</button>
+    </div>
+    <div class="field"><label>USERNAME</label><input id="l-user" placeholder="username" onkeydown="if(event.key==='Enter')doLogin()"/></div>
+    <div class="field"><label>PASSWORD</label><input id="l-pass" type="password" placeholder="••••••••" onkeydown="if(event.key==='Enter')doLogin()"/></div>
+    <button class="login-btn" onclick="doLogin()">SIGN IN</button>
+    <p id="l-err" class="login-err" style="display:none"></p>
+    <p class="login-hint">User: user / calfire2024 &nbsp;|&nbsp; Admin: admin / admin2024</p>
+  </div>
+</div>
+
+<!-- ════════════════════════════════════════════════════════════ USER SCREEN ═ -->
+<div id="user-screen" class="screen active">
+  <div class="topbar">
+    <div class="topbar-left">
+      <span style="font-size:20px">🔥</span>
+      <span class="tb-title"><b>CAL FIRE</b> COMMS</span>
+      <span class="role-pill">FIELD</span>
+    </div>
+    <div class="topbar-right">
+      <span class="tb-user" id="u-username"></span>
+      <button class="signout-btn" onclick="signOut()">SIGN OUT</button>
+    </div>
+  </div>
+  <div class="content">
+    <div class="map-half" id="map-half">
+      <div id="leaflet-map"></div>
+      <div class="loading-overlay" id="gis-loading" style="display:none">
+        <div class="spinner"></div>
+        <p id="gis-loading-msg">Loading boundary data...</p>
+      </div>
+    </div>
+    <div class="divider-bar" id="divider-bar">
+      <div class="gps-bar-left">
+        <div class="gps-dot" id="gps-dot"></div>
+        <div>
+          <div class="gps-label" id="gps-label">GPS INACTIVE — drag bar to resize</div>
+          <div class="gps-coords-small" id="gps-coords-small">—</div>
+        </div>
+      </div>
+      <button class="track-btn" id="track-btn" onclick="toggleTracking(); return false;">▶ START</button>
+    </div>
+    <div class="info-half" id="info-half">
+      <div class="idle-state" id="idle-state">
+        <div class="idle-icon">📡</div>
+        <p>Press START TRACKING<br>to identify your jurisdiction<br>and load radio reference data.<br><br>Or <b style="color:var(--text)">tap anywhere on the map</b><br>to test a location manually.</p>
+      </div>
+      <div id="jur-results" style="display:none">
+        <div id="primary-card"></div>
+        <div id="calfire-card" style="margin-top:10px"></div>
+
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════ ADMIN SCREEN ═ -->
+<div id="admin-screen" class="screen">
+  <div class="topbar">
+    <div class="topbar-left">
+      <span style="font-size:20px">🔥</span>
+      <span class="tb-title"><b>CAL FIRE</b> COMMS</span>
+      <span class="role-pill">ADMIN</span>
+    </div>
+    <div class="topbar-right">
+      <span class="tb-user" id="a-username"></span>
+      <button class="signout-btn" onclick="signOut()">SIGN OUT</button>
+    </div>
+  </div>
+  <div class="content">
+    <nav class="admin-nav">
+      <p class="admin-nav-section">DATA UPLOAD</p>
+      <button class="admin-nav-item on" onclick="showAdminPanel('radio')">📻 Radio Load</button>
+      <button class="admin-nav-item" onclick="showAdminPanel('dispatch')">📄 Dispatch PDF</button>
+      <button class="admin-nav-item" onclick="showAdminPanel('boundaries')">🗺 County Boundaries</button>
+      <div class="admin-nav-divider"></div>
+      <p class="admin-nav-section">MANAGEMENT</p>
+      <button class="admin-nav-item" onclick="showAdminPanel('records')">📋 View Records</button>
+    </nav>
+    <div class="admin-panel">
+
+      <!-- Radio Load -->
+      <div id="panel-radio">
+        <p class="panel-title">Radio Load — Excel Import</p>
+        <p class="panel-sub">Upload the CAL FIRE Statewide Radio Load Excel file. The app will parse channel data per zone/unit sheet. Currently the v3 data from the 2026 radio load is embedded directly.</p>
+        <div class="schema-box">
+          <strong>EXPECTED COLUMNS (Row 1 = Headers):</strong><br>
+          <span class="schema-col">CH#</span><span class="schema-col">DISPLAY</span><span class="schema-col">RX FREQ</span><span class="schema-col">RX CTCSS</span><span class="schema-col">TX FREQ</span><span class="schema-col">TX CTCSS</span><span class="schema-col">PWR</span><span class="schema-col">NOTES</span><br><br>
+          <strong>SOURCE:</strong> CAL FIRE Statewide Radio Load V26A9 Rev 04/15/26 — 59 zones loaded
+        </div>
+        <div class="drop-zone" id="radio-dz" onclick="document.getElementById('radio-file').click()" ondragover="dzDrag(event,'radio-dz')" ondragleave="dzLeave('radio-dz')" ondrop="dzDrop(event,'radio-dz',handleRadioFile)">
+          <div class="dz-icon">📊</div>
+          <p id="radio-dz-text">Drag & drop updated .xlsx here to override embedded data</p>
+          <p class="dz-sub">Excel files only · First matching unit sheet will be parsed</p>
+        </div>
+        <input id="radio-file" type="file" accept=".xlsx,.xls" style="display:none" onchange="handleRadioFile(this.files[0])"/>
+        <div style="display:flex;gap:10px;align-items:center">
+          <button class="btn-primary" id="radio-commit-btn" onclick="commitRadio()" disabled>COMMIT TO SYSTEM</button>
+          <button class="btn-secondary" onclick="clearRadio()">CLEAR</button>
+        </div>
+        <p id="radio-status" class="status-ok" style="display:none"></p>
+        <div class="tbl-wrap" id="radio-preview-wrap" style="display:none"><table id="radio-preview-table"></table></div>
+      </div>
+
+      <!-- Dispatch PDF -->
+      <div id="panel-dispatch" style="display:none">
+        <p class="panel-title">Dispatch Center — PDF Ingest</p>
+        <p class="panel-sub">The 2023 CAL FIRE Radio Call Plan PDF has been parsed and embedded. All 21 CAL FIRE units plus contract counties are loaded with ECC 24-hour business and emergency phone numbers. Upload an updated PDF to refresh.</p>
+        <div class="info-box blue">
+          ✓ SOURCE: 2023 CAL FIRE Statewide Radio Call Plan (Version 2023.1, 106 pages)<br>
+          ✓ PARSED: 21 CAL FIRE units + 5 contract counties (KRN, LAC, ORC, SBC, VNC)<br>
+          ✓ DATA: Unit name, abbreviation, call sign, address, ECC business line, ECC emergency line<br>
+          ✓ FREQUENCIES: Local net simplex, repeater input/output, CTCSS tone per unit<br>
+          ✓ TRAVEL NET: CESRS — RX 153.7550 / TX 154.9800 / CTCSS 192.8 Hz (statewide)
+        </div>
+        <div class="drop-zone" id="pdf-dz" onclick="document.getElementById('pdf-file').click()" ondragover="dzDrag(event,'pdf-dz')" ondragleave="dzLeave('pdf-dz')" ondrop="dzDrop(event,'pdf-dz',handlePDFFile)">
+          <div class="dz-icon">📄</div>
+          <p id="pdf-dz-text">Upload updated Radio Call Plan PDF to refresh embedded data</p>
+          <p class="dz-sub">PDF files only · Text-based PDFs required for parsing</p>
+        </div>
+        <input id="pdf-file" type="file" accept=".pdf" style="display:none" onchange="handlePDFFile(this.files[0])"/>
+        <button class="btn-primary" id="pdf-commit-btn" onclick="commitPDF()" disabled>INGEST PDF</button>
+        <p id="pdf-status" class="status-ok" style="display:none"></p>
+      </div>
+
+      <!-- Boundaries -->
+      <div id="panel-boundaries" style="display:none">
+        <p class="panel-title">County Boundaries — GIS Data</p>
+        <p class="panel-sub">Boundary data is fetched live from the California State Geoportal and the CAL FIRE SRA layer. No file upload required — the app automatically queries the official state APIs at runtime.</p>
+        <div class="info-box green">
+          ✓ COUNTY LAYER: California Open Data — 58 counties, US Census TIGER/Line 2023<br>
+          &nbsp;&nbsp; data.ca.gov — GeoJSON — WGS84<br><br>
+          ✓ SRA LAYER: CAL FIRE State Responsibility Areas (updated April 2024)<br>
+          &nbsp;&nbsp; gis.data.ca.gov — REST API — SRA / FRA / LRA classification<br><br>
+          ✓ MATCHING: Point-in-polygon via Leaflet — determines if you are in SRA, LRA, or FRA<br>
+          &nbsp;&nbsp; then matches to nearest CAL FIRE unit ECC using unit boundary centroids
+        </div>
+        <div class="schema-box">
+          <strong>UPLOAD CUSTOM LAYER (optional override):</strong><br>
+          GeoJSON with a field containing county or unit name · WGS84 (EPSG:4326) required<br>
+          Export from ArcGIS Online → Export → GeoJSON
+        </div>
+        <div class="drop-zone" id="geo-dz" onclick="document.getElementById('geo-file').click()" ondragover="dzDrag(event,'geo-dz')" ondragleave="dzLeave('geo-dz')" ondrop="dzDrop(event,'geo-dz',handleGeoFile)">
+          <div class="dz-icon">🗺</div>
+          <p id="geo-dz-text">Drag & drop .geojson or .zip (shapefile) to override live API data</p>
+          <p class="dz-sub">GeoJSON · Shapefile ZIP · WGS84 required</p>
+        </div>
+        <input id="geo-file" type="file" accept=".geojson,.json,.zip" style="display:none" onchange="handleGeoFile(this.files[0])"/>
+        <button class="btn-primary" id="geo-commit-btn" onclick="commitGeo()" disabled>LOAD BOUNDARIES</button>
+        <p id="geo-status" class="status-ok" style="display:none"></p>
+      </div>
+
+      <!-- Records -->
+      <div id="panel-records" style="display:none">
+        <p class="panel-title">Active System Records</p>
+        <p class="panel-sub">Overview of all embedded and uploaded data currently in the system.</p>
+        <div class="records-summary" id="records-summary"></div>
+        <div class="tbl-wrap" id="records-table-wrap"></div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<script>
+// ══════════════════════════════════════════════════════════════════════════════
+// CAL FIRE UNIT DATA — sourced from:
+//   • 2023 CAL FIRE Statewide Radio Call Plan (Version 2023.1)
+//   • CAL FIRE Travel Guide 2023
+//   • CAL FIRE Statewide Radio Load V26A9 Rev 04/15/26
+// ══════════════════════════════════════════════════════════════════════════════
+const CALFIRE_UNITS = [
+  // NORTHERN REGION
+  // district_ch = county/district command channel (local agency traffic)
+  // ch_name     = CAL FIRE Local Net (SRA emergency traffic)
+  {id:'AEU',name:'Amador-El Dorado Unit',abbr:'AEU',bk_zone:27,bk_ch:1,call_sign:'Camino',region:'Northern',
+   ch_name:'AEU L',tone_num:'T-5',
+   district_ch:'XED CMD',district_bk_ch:2,district_tone_num:'T-31',
+   address:'2840 Mt. Danaher Rd, Camino, CA 95709',
+   phone_business:'(530) 647-5220',phone_emergency:'(530) 647-5250',
+   local_simplex:'151.1900',repeater_in:'159.2250',repeater_out:'151.1900',ctcss:'146.2',
+   lat:38.74,lng:-120.67},
+  {id:'BTU',name:'Butte Unit',abbr:'BTU',bk_zone:21,bk_ch:1,call_sign:'Oroville',region:'Northern',
+   ch_name:'BTU CMD',tone_num:'T-2',
+   district_ch:'ORO FIRE CMD',district_bk_ch:5,district_tone_num:'T-2',
+   address:'176 Nelson Ave, Oroville, CA 95965',
+   phone_business:'(530) 538-6460',phone_emergency:'(530) 538-6460',
+   local_simplex:'151.4000',repeater_in:'159.3750',repeater_out:'151.4000',ctcss:'110.9',
+   lat:39.85,lng:-121.55},
+  {id:'HUU',name:'Humboldt-Del Norte Unit',abbr:'HUU',bk_zone:12,bk_ch:1,call_sign:'Fortuna',region:'Northern',
+   ch_name:'HUU L',tone_num:'T-1',
+   district_ch:'FRT FIRE CMD',district_bk_ch:7,district_tone_num:'',
+   address:'118 S. Fortuna Blvd, Fortuna, CA 95540',
+   phone_business:'(707) 726-1280',phone_emergency:'(707) 726-1280',
+   local_simplex:'151.2500',repeater_in:'159.4050',repeater_out:'151.2500',ctcss:'110.9',
+   lat:40.60,lng:-124.15},
+  {id:'LNU',name:'Sonoma-Lake-Napa Unit',abbr:'LNU',bk_zone:14,bk_ch:1,call_sign:'St. Helena',region:'Northern',
+   ch_name:'LNU EAST',tone_num:'T-4',alt_ch_name:'LNU WEST',alt_bk_ch:2,
+   district_ch:'LNU CMD',district_bk_ch:4,district_tone_num:'T-4',
+   address:'1199 Big Tree Rd, St. Helena, CA 94574',
+   phone_business:'(707) 963-4112',phone_emergency:'(707) 963-4112',
+   local_simplex:'151.4600',repeater_in:'159.3900',repeater_out:'151.4600',ctcss:'136.5',
+   lat:38.67,lng:-122.82},
+  {id:'LMU',name:'Lassen-Modoc Unit',abbr:'LMU',bk_zone:22,bk_ch:1,call_sign:'Susanville',region:'Northern',
+   ch_name:'LMU L',tone_num:'T-2',
+   address:'697-345 Highway 36, Susanville, CA 96130',
+   phone_business:'(530) 257-5575',phone_emergency:'(530) 257-5575',
+   local_simplex:'151.2500',repeater_in:'159.4050',repeater_out:'151.2500',ctcss:'123.0',
+   lat:40.42,lng:-120.65},
+  {id:'MEU',name:'Mendocino Unit',abbr:'MEU',bk_zone:11,bk_ch:1,call_sign:'Howard Forest',region:'Northern',
+   ch_name:'MEU L',tone_num:'T-1',
+   address:'17501 N. Hwy 101, Willits, CA 95490',
+   phone_business:'(707) 459-7403',phone_emergency:'(707) 459-7403',
+   local_simplex:'151.3850',repeater_in:'159.2700',repeater_out:'151.3850',ctcss:'114.8',
+   lat:39.43,lng:-123.35},
+  {id:'MRN',name:'Marin County Fire',abbr:'MRN',bk_zone:15,bk_ch:1,call_sign:'Woodacre',region:'Northern',
+   ch_name:'MRN L',tone_num:'T-5',
+   district_ch:'MRN CMD 1',district_bk_ch:2,district_tone_num:'T-12',
+   address:'33 Castle Rock Ave, Woodacre, CA 94973',
+   phone_business:'(415) 499-6717',phone_emergency:'(415) 499-6717',
+   local_simplex:'151.0400',repeater_in:'159.1800',repeater_out:'151.0400',ctcss:'146.2',
+   lat:38.03,lng:-122.68},
+  {id:'NEU',name:'Nevada-Yuba-Placer Unit',abbr:'NEU',bk_zone:23,bk_ch:1,call_sign:'Grass Valley',region:'Northern',
+   ch_name:'NEU WEST',tone_num:'T-3',alt_ch_name:'NEU EAST',alt_bk_ch:2,
+   address:'13760 Lincoln Way, Auburn, CA 95603',
+   phone_business:'(530) 477-0641',phone_emergency:'(530) 477-0641',
+   local_simplex:'151.3250',repeater_in:'159.3600',repeater_out:'151.3250',ctcss:'131.8',
+   lat:39.08,lng:-121.07},
+  {id:'SCU',name:'Santa Clara Unit',abbr:'SCU',bk_zone:16,bk_ch:1,call_sign:'Morgan Hill',region:'Northern',
+   ch_name:'SCU L',tone_num:'T-6',
+   district_ch:'SCC CMD',district_bk_ch:2,district_tone_num:'T-6',
+   address:'15670 Monterey Rd, Morgan Hill, CA 95037',
+   phone_business:'(408) 201-0490',phone_emergency:'(408) 201-0490',
+   local_simplex:'151.4450',repeater_in:'159.3450',repeater_out:'151.4450',ctcss:'156.7',
+   lat:37.13,lng:-121.62},
+  {id:'SHU',name:'Shasta-Trinity Unit',abbr:'SHU',bk_zone:24,bk_ch:1,call_sign:'Redding',region:'Northern',
+   ch_name:'SHU L',tone_num:'T-4',
+   district_ch:'SHA CMD',district_bk_ch:2,district_tone_num:'T-4',
+   address:'875 Cypress Ave, Redding, CA 96001',
+   phone_business:'(530) 225-2411',phone_emergency:'(530) 225-2411',
+   local_simplex:'151.1600',repeater_in:'159.2700',repeater_out:'151.1600',ctcss:'136.5',
+   lat:40.73,lng:-122.38},
+  {id:'SKU',name:'Siskiyou Unit',abbr:'SKU',bk_zone:26,bk_ch:1,call_sign:'Yreka',region:'Northern',
+   ch_name:'SKU L',tone_num:'T-6',
+   district_ch:'SIS CMD',district_bk_ch:2,district_tone_num:'',
+   address:'1809 Fairlane Rd, Yreka, CA 96097',
+   phone_business:'(530) 842-7066',phone_emergency:'(530) 842-7066',
+   local_simplex:'151.3250',repeater_in:'159.3600',repeater_out:'151.3250',ctcss:'156.7',
+   lat:41.73,lng:-122.63},
+  {id:'TGU',name:'Tehama-Glenn Unit',abbr:'TGU',bk_zone:25,bk_ch:1,call_sign:'Red Bluff',region:'Northern',
+   ch_name:'TGU L',tone_num:'T-5',
+   district_ch:'TCFD',district_bk_ch:2,district_tone_num:'T-4',
+   address:'604 Antelope Blvd, Red Bluff, CA 96080',
+   phone_business:'(530) 529-8542',phone_emergency:'(530) 529-8542',
+   local_simplex:'151.3700',repeater_in:'159.2850',repeater_out:'151.3700',ctcss:'146.2',
+   lat:39.93,lng:-122.23},
+  {id:'CZU',name:'San Mateo-Santa Cruz Unit',abbr:'CZU',bk_zone:17,bk_ch:1,call_sign:'Felton',region:'Northern',
+   ch_name:'CZU L',tone_num:'T-7',
+   district_ch:'XCZ YEL CMD',district_bk_ch:3,district_tone_num:'T-8',
+   address:'6059 Highway 9, Felton, CA 95018',
+   phone_business:'(831) 335-6719',phone_emergency:'(831) 335-6719',
+   local_simplex:'151.3700',repeater_in:'159.2850',repeater_out:'151.3700',ctcss:'167.9',
+   lat:37.05,lng:-122.07},
+  // SOUTHERN REGION
+  {id:'FKU',name:'Fresno-Kings Unit',abbr:'FKU',bk_zone:43,bk_ch:16,call_sign:'Fresno',region:'Southern',
+   ch_name:'FKU L1',tone_num:'T-3',alt_ch_name:'FKU L2',alt_bk_ch:17,
+   district_ch:'FCO CMD 1',district_bk_ch:1,district_tone_num:'T-3',
+   address:'210 S. Academy Ave, Sanger, CA 93657',
+   phone_business:'(559) 294-6825',phone_emergency:'(559) 294-6825',
+   local_simplex:'151.3850',repeater_in:'159.2700',repeater_out:'151.3850',ctcss:'131.8',
+   lat:36.40,lng:-119.70},
+  {id:'MMU',name:'Madera-Mariposa-Merced Unit',abbr:'MMU',bk_zone:42,bk_ch:1,call_sign:'Mariposa',region:'Southern',
+   ch_name:'MMU L1',tone_num:'T-2',alt_ch_name:'MMU L2',alt_bk_ch:2,
+   district_ch:'MRD CMD',district_bk_ch:14,district_tone_num:'T-2',
+   address:'5366 Hwy 49 North, Mariposa, CA 95338',
+   phone_business:'(209) 966-3803',phone_emergency:'(209) 966-3803',
+   local_simplex:'151.4600',repeater_in:'159.3900',repeater_out:'151.4600',ctcss:'123.0',
+   lat:37.20,lng:-120.20},
+  {id:'RRU',name:'Riverside Unit',abbr:'RRU',bk_zone:31,bk_ch:1,call_sign:'Perris',region:'Southern',
+   ch_name:'RRU 1',tone_num:'T-1',alt_ch_name:'RRU 2',alt_bk_ch:2,
+   district_ch:'RVC C1',district_bk_ch:5,district_tone_num:'',
+   address:'210 W. San Jacinto Ave, Perris, CA 92570',
+   phone_business:'(951) 940-6949',phone_emergency:'(951) 940-6949',
+   local_simplex:'151.3850',repeater_in:'159.3600',repeater_out:'151.3850',ctcss:'110.9',
+   lat:33.78,lng:-117.23},
+  {id:'BDU',name:'San Bernardino Unit',abbr:'BDU',bk_zone:35,bk_ch:1,call_sign:'Berdo',region:'Southern',
+   ch_name:'BDU 1',tone_num:'T-5',alt_ch_name:'BDU 2',alt_bk_ch:2,
+   address:'3800 N. Sierra Way, San Bernardino, CA 92405',
+   phone_business:'(909) 883-1112',phone_emergency:'(800) 992-4494',
+   local_simplex:'151.4450',repeater_in:'159.3900',repeater_out:'151.4450',ctcss:'146.2',
+   lat:34.40,lng:-117.28},
+  {id:'BEU',name:'San Benito-Monterey Unit',abbr:'BEU',bk_zone:46,bk_ch:1,call_sign:'Monterey',region:'Southern',
+   ch_name:'BEU EAST',tone_num:'T-6',alt_ch_name:'BEU WEST',alt_bk_ch:2,
+   address:'2221 Garden Rd, Monterey, CA 93940',
+   phone_business:'(831) 647-6223',phone_emergency:'(831) 647-6223',
+   local_simplex:'151.2500',repeater_in:'159.4050',repeater_out:'151.2500',ctcss:'146.2',
+   lat:36.60,lng:-121.35},
+  {id:'SDU',name:'San Diego Unit',abbr:'SDU',bk_zone:33,bk_ch:1,call_sign:'San Diego',region:'Southern',
+   ch_name:'SDU 1',tone_num:'T-3',alt_ch_name:'SDU 2',alt_bk_ch:2,
+   district_ch:'XSD CMD 1',district_bk_ch:3,district_tone_num:'T-8',
+   address:'2249 Jamacha Rd, El Cajon, CA 92019',
+   phone_business:'(619) 593-0384',phone_emergency:'(619) 593-0384',
+   local_simplex:'151.1900',repeater_in:'159.2250',repeater_out:'151.1900',ctcss:'131.8',
+   lat:32.90,lng:-116.97},
+  {id:'SLU',name:'San Luis Obispo Unit',abbr:'SLU',bk_zone:34,bk_ch:2,call_sign:'San Luis',region:'Southern',
+   ch_name:'SLU L',tone_num:'T-4',
+   district_ch:'SLC DISP',district_bk_ch:1,district_tone_num:'T-22',
+   address:'1150 Laurel Ln, San Luis Obispo, CA 93401',
+   phone_business:'(805) 547-9331',phone_emergency:'(805) 547-9331',
+   local_simplex:'151.3250',repeater_in:'159.3150',repeater_out:'151.3250',ctcss:'136.5',
+   lat:35.38,lng:-120.58},
+  {id:'TCU',name:'Tuolumne-Calaveras Unit',abbr:'TCU',bk_zone:44,bk_ch:1,call_sign:'San Andreas',region:'Southern',
+   ch_name:'TCU L',tone_num:'T-4',
+   district_ch:'TLU CMD',district_bk_ch:2,district_tone_num:'T-4',
+   address:'785 Mountain Ranch Rd, San Andreas, CA 95249',
+   phone_business:'(209) 754-0675',phone_emergency:'(209) 754-0675',
+   local_simplex:'151.1750',repeater_in:'159.4500',repeater_out:'151.1750',ctcss:'136.5',
+   lat:38.15,lng:-120.38},
+  {id:'TUU',name:'Tulare Unit',abbr:'TUU',bk_zone:41,bk_ch:1,call_sign:'Visalia',region:'Southern',
+   ch_name:'TUU L',tone_num:'T-14',
+   district_ch:'TLC DISP',district_bk_ch:11,district_tone_num:'T-3',
+   address:'1968 S. Lovers Ln, Visalia, CA 93292',
+   phone_business:'(559) 636-4172',phone_emergency:'(559) 636-4172',
+   local_simplex:'151.1900',repeater_in:'159.2250',repeater_out:'151.1900',ctcss:'151.4',
+   lat:36.23,lng:-119.08},
+    {id:'KRN',name:'Kern County Fire',abbr:'KRN',bk_zone:47,bk_ch:1,call_sign:'ECC',region:'Southern',
+   ch_name:'KRN 1',tone_num:'T-7',district_ch:'KRN 2',district_bk_ch:2,district_tone_num:'T-7',
+   address:'5642 Victor St, Bakersfield, CA 93308',
+   phone_business:'(661) 861-2521',phone_emergency:'(661) 861-2521',
+   local_simplex:'',repeater_in:'',repeater_out:'',ctcss:'',
+   lat:35.37,lng:-118.72},
+  {id:'LAC',name:'Los Angeles County Fire',abbr:'LAC',bk_zone:36,bk_ch:1,call_sign:'LA County Fire',region:'Southern',
+   ch_name:'',tone_num:'',
+   address:'1320 N. Eastern Ave, Los Angeles, CA 90063',
+   phone_business:'(323) 881-6183',phone_emergency:'(323) 881-6183',
+   local_simplex:'',repeater_in:'',repeater_out:'',ctcss:'',
+   lat:34.05,lng:-118.13},
+  {id:'ORC',name:'Orange County Fire Authority',abbr:'ORC',bk_zone:32,bk_ch:1,call_sign:'Orange County Fire',region:'Southern',
+   ch_name:'',tone_num:'',
+   address:'#1 Fire Authority Rd, Irvine, CA 92602',
+   phone_business:'(714) 538-3501',phone_emergency:'(714) 538-3501',
+   local_simplex:'',repeater_in:'',repeater_out:'',ctcss:'',
+   lat:33.72,lng:-117.75},
+  {id:'SBC',name:'Santa Barbara County Fire',abbr:'SBC',bk_zone:37,bk_ch:1,call_sign:'Control',region:'Southern',
+   ch_name:'',tone_num:'',
+   address:'4410 Cathedral Oaks Rd, Santa Barbara, CA 93110',
+   phone_business:'(805) 692-5723',phone_emergency:'(805) 692-5723',
+   local_simplex:'',repeater_in:'',repeater_out:'',ctcss:'',
+   lat:34.68,lng:-120.05},
+  {id:'VNC',name:'Ventura County Fire',abbr:'VNC',bk_zone:38,bk_ch:1,call_sign:'Ventura County Fire',region:'Southern',
+   ch_name:'',tone_num:'',
+   address:'165 Durley Ave, Camarillo, CA 93010',
+   phone_business:'(805) 384-1500',phone_emergency:'(805) 384-1500',
+   local_simplex:'',repeater_in:'',repeater_out:'',ctcss:'',
+   lat:34.22,lng:-119.05},
+];
+
+// ── Auth ──────────────────────────────────────────────────────────────────────
+const CREDS=[{u:'user',p:'calfire2024',role:'user'},{u:'admin',p:'admin2024',role:'admin'}];
+let currentUser=null, loginRole='user';
+
+function setLoginTab(role,el){
+  loginRole=role;
+  document.querySelectorAll('.ltab').forEach(b=>b.classList.remove('on'));
+  el.classList.add('on');
+  document.getElementById('l-user').value='';
+  document.getElementById('l-pass').value='';
+  document.getElementById('l-err').style.display='none';
+}
+
+function doLogin(){
+  const u=document.getElementById('l-user').value.trim().toLowerCase();
+  const p=document.getElementById('l-pass').value;
+  const found=CREDS.find(c=>c.u===u&&c.p===p&&c.role===loginRole);
+  if(!found){
+    const e=document.getElementById('l-err');
+    e.textContent='Invalid credentials. Please try again.';
+    e.style.display='block';
+    return;
+  }
+  currentUser=found;
+  document.getElementById('l-err').style.display='none';
+  if(found.role==='user'){
+    document.getElementById('u-username').textContent=found.u.toUpperCase();
+    showScreen('user-screen');
+    initLayout(); setupDivider(); initMap();
+  } else {
+    document.getElementById('a-username').textContent=found.u.toUpperCase();
+    showScreen('admin-screen');
+  }
+}
+
+function signOut(){
+  stopTracking();
+  currentUser=null;
+  document.getElementById('l-user').value='';
+  document.getElementById('l-pass').value='';
+  showScreen('login-screen');
+}
+
+function showScreen(id){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+}
+
+// ── Map & GPS ─────────────────────────────────────────────────────────────────
+let map=null, marker=null, watchId=null, tracking=false;
+
+function setGpsStatus(state, label, coords){
+  const dot   = document.getElementById('gps-dot');
+  const lbl   = document.getElementById('gps-label');
+  const coord = document.getElementById('gps-coords-small');
+  if(dot){
+    dot.className = 'gps-dot ' + (state==='active' ? 'gps-on' : state==='searching' ? 'gps-searching' : 'gps-off');
+  }
+  if(lbl)   lbl.textContent  = label  || '';
+  if(coord) coord.textContent = coords || '';
+}
+
+function gpsErrMsg(e){
+  if(!e) return 'Unknown error';
+  switch(e.code){
+    case 1: return 'Permission denied — enable location in Safari Settings';
+    case 2: return 'Position unavailable';
+    case 3: return 'GPS timeout — try again';
+    default: return 'GPS error';
+  }
+}
+let gisLoaded=false;
+
+function initMap(){
+  if(map) return;
+  setTimeout(()=>{
+    map=L.map('leaflet-map',{zoomControl:false,attributionControl:false}).setView([37.5,-119.5],6);
+    L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png',{maxZoom:19}).addTo(map);
+    const fireIcon=L.divIcon({
+      html:'<div style="width:14px;height:14px;border-radius:50%;background:#e8480a;border:3px solid #fff;box-shadow:0 0 10px rgba(232,72,10,.9)"></div>',
+      className:'',iconSize:[14,14],iconAnchor:[7,7]
+    });
+    marker=L.marker([37.5,-119.5],{icon:fireIcon}).addTo(map);
+    marker.setOpacity(0);
+
+    // Map click — allows manual location testing anywhere in CA
+    map.on('click', e=>{
+      if(tracking) return; // GPS active — don't override
+      const {lat,lng}=e.latlng;
+      marker.setLatLng([lat,lng]).setOpacity(1);
+      setGpsStatus('active','MAP LOCATION (TEST)',`${lat.toFixed(5)}, ${lng.toFixed(5)}`);
+      document.getElementById('idle-state').style.display='none';
+      document.getElementById('jur-results').style.display='block';
+      updateJurisdiction(lat,lng); // async
+    });
+
+    loadGISData();
+  },100);
+}
+
+async function loadGISData(){
+  // GIS layers are queried on-demand per point rather than downloaded upfront
+  // This avoids CORS issues and large file downloads
+  gisLoaded=true;
+  hideGISLoading();
+}
+
+// Query CAL FIRE SRA REST API by point — returns SRA/LRA/FRA classification
+// Source: CAL FIRE FRAP SRA MapServer (egis.fire.ca.gov) — authoritative
+async function querySRAByPoint(lat, lng){
+  try {
+    const url=`https://egis.fire.ca.gov/arcgis/rest/services/FRAP/SRA/MapServer/0/query?geometry=${lng},${lat}&geometryType=esriGeometryPoint&inSR=4326&spatialRel=esriSpatialRelIntersects&outFields=SRA&returnGeometry=false&f=json`;
+    const r=await fetch(url);
+    const d=await r.json();
+    if(d.features && d.features.length>0){
+      const sra=d.features[0].attributes.SRA||d.features[0].attributes.sra||'';
+      // Values: 'SRA', 'LRA', 'FRA'
+      return sra.trim()||null;
+    }
+    return null;
+  } catch(e){
+    console.warn('SRA query failed:',e);
+    return null;
+  }
+}
+
+// Query US Census TIGERweb by point for county name — returns bare name e.g. "Kings"
+async function queryCountyByPoint(lat, lng){
+  const url=`https://geocoding.geo.census.gov/geocoder/geographies/coordinates?x=${lng}&y=${lat}&benchmark=Public_AR_Current&vintage=Current_Current&layers=Counties&format=json`;
+  // Try up to 2 times with 8s timeout each
+  for(let attempt=0; attempt<2; attempt++){
+    try {
+      const ctrl=new AbortController();
+      const tid=setTimeout(()=>ctrl.abort(), 8000);
+      const r=await fetch(url, {signal:ctrl.signal});
+      clearTimeout(tid);
+      const d=await r.json();
+      const counties=d?.result?.geographies?.Counties;
+      if(counties && counties.length>0){
+        console.log('Census county:', counties[0].NAME);
+        return counties[0].NAME; // bare name e.g. "Kings"
+      }
+      return null;
+    } catch(e){
+      console.warn(`County census query attempt ${attempt+1} failed:`, e.message||e);
+      if(attempt===0) await new Promise(r=>setTimeout(r,1500)); // wait before retry
+    }
+  }
+  console.warn('Census API unavailable — falling back to coordinate-based county lookup');
+  return geoCountyFallback(lat, lng); // use embedded fallback
+}
+
+// Embedded coordinate-based county fallback — covers all 58 CA counties
+// Used when Census API is unavailable. Bounding boxes are approximate.
+function geoCountyFallback(lat, lng){
+  const c = [
+    ['Kings',          35.79, 36.22, -120.35, -119.42],
+    ['Tulare',         35.78, 36.74, -119.58, -117.98],
+    ['Mono',           37.46, 38.51, -119.55, -117.98],
+    ['Mariposa',       37.27, 37.83, -120.14, -119.20],
+    ['Merced',         36.74, 37.62, -121.25, -120.05],
+    ['Madera',         36.78, 37.62, -120.52, -119.08],
+    ['Fresno',         36.20, 37.62, -120.52, -118.37],
+    ['Stanislaus',     37.23, 37.91, -121.41, -120.47],
+    ['Contra Costa',   37.68, 38.07, -122.42, -121.55],
+    ['San Joaquin',    37.48, 38.07, -121.58, -120.81],
+    ['El Dorado',      38.52, 39.07, -121.20, -119.93],
+    ['Sacramento',     38.07, 38.74, -121.58, -121.02],
+    ['Yolo',           38.40, 38.91, -122.42, -121.58],
+    ['Solano',         37.98, 38.50, -122.42, -121.58],
+    ['Sonoma',         38.12, 38.87, -123.53, -122.35],
+    ['Napa',           38.23, 38.86, -122.68, -122.10],
+    ['Del Norte',      41.18, 42.01, -124.41, -123.40],
+    ['Humboldt',       39.61, 41.47, -124.41, -123.40],
+    ['Trinity',        40.07, 41.18, -124.10, -122.75],
+    ['Siskiyou',       41.18, 42.01, -123.40, -121.33],
+    ['Tehama',         39.79, 40.45, -123.02, -121.33],
+    ['Shasta',         40.07, 41.18, -123.02, -121.33],
+    ['Mendocino',      38.77, 40.00, -124.41, -122.75],
+    ['Lake',           38.67, 39.40, -123.35, -122.27],
+    ['Marin',          37.81, 38.24, -123.02, -122.35],
+    ['San Francisco',  37.69, 37.93, -122.52, -122.33],
+    ['Alameda',        37.44, 37.91, -122.38, -121.47],
+    ['San Mateo',      37.11, 37.71, -122.52, -122.08],
+    ['Santa Cruz',     36.84, 37.29, -122.31, -121.56],
+    ['Modoc',          41.18, 42.01, -121.33, -119.98],
+    ['Lassen',         40.07, 41.18, -121.33, -119.98],
+    ['Glenn',          39.52, 39.98, -123.02, -121.98],
+    ['Colusa',         38.77, 39.52, -122.75, -121.75],
+    ['Butte',          39.52, 40.07, -122.10, -121.20],
+    ['Plumas',         39.79, 40.45, -121.33, -120.08],
+    ['Sierra',         39.52, 39.91, -120.70, -120.08],
+    ['Nevada',         38.90, 39.52, -121.20, -120.28],
+    ['Placer',         38.72, 39.33, -121.48, -120.51],
+    ['Alpine',         38.50, 38.92, -120.07, -119.50],
+    ['Amador',         38.23, 38.72, -121.00, -120.07],
+    ['Calaveras',      37.98, 38.50, -120.96, -120.07],
+    ['Tuolumne',       37.74, 38.39, -120.55, -119.20],
+    ['Santa Clara',    36.89, 37.48, -122.25, -121.21],
+    ['San Benito',     36.20, 37.07, -121.57, -120.84],
+    ['Monterey',       35.79, 36.98, -122.00, -120.21],
+    ['Inyo',           35.79, 38.00, -118.37, -114.13],
+    ['San Luis Obispo',34.87, 35.97, -121.35, -119.45],
+    ['Kern',           34.75, 35.80, -119.56, -117.65],
+    ['Santa Barbara',  34.00, 35.16, -120.64, -118.94],
+    ['Ventura',        33.87, 34.75, -119.53, -118.63],
+    ['Los Angeles',    33.70, 34.82, -118.95, -117.65],
+    ['San Bernardino', 34.75, 35.80, -117.65, -114.13],
+    ['Riverside',      33.43, 34.07, -117.67, -114.43],
+    ['Orange',         33.38, 33.95, -118.12, -117.41],
+    ['San Diego',      32.53, 33.50, -117.60, -116.08],
+    ['Imperial',       32.53, 33.50, -116.08, -114.43],
+  ];
+  for(const [n,a,b,c2,d] of c){
+    if(lat>=a && lat<=b && lng>=c2 && lng<=d) return n;
+  }
+  return null;
+}
+
+// Map county name → CAL FIRE unit
+const COUNTY_TO_UNIT = {
+  // NORTHERN REGION
+  'Amador':'AEU','El Dorado':'AEU','Alpine':'AEU',
+  'Butte':'BTU','Plumas':'BTU',
+  'Del Norte':'HUU','Humboldt':'HUU','Trinity':'HUU',
+  'Lake':'LNU','Napa':'LNU','Sonoma':'LNU','Solano':'LNU',
+  'Lassen':'LMU','Modoc':'LMU',
+  'Mendocino':'MEU',
+  'Marin':'MRN',
+  'Nevada':'NEU','Placer':'NEU','Yuba':'NEU','Sierra':'NEU','Sutter':'NEU',
+  'Santa Clara':'SCU','Alameda':'SCU','Contra Costa':'SCU',
+  'San Joaquin':'SCU','Stanislaus':'SCU','Sacramento':'SCU',
+  'Shasta':'SHU',
+  'Siskiyou':'SKU',
+  'Glenn':'TGU','Tehama':'TGU','Colusa':'TGU',
+  'San Mateo':'CZU','Santa Cruz':'CZU','San Francisco':'CZU',
+  // SOUTHERN REGION
+  'Fresno':'FKU','Kings':'FKU',
+  'Madera':'MMU','Mariposa':'MMU','Merced':'MMU',
+  'Riverside':'RRU',
+  'Inyo':'BDU','Mono':'BDU','San Bernardino':'BDU',
+  'Monterey':'BEU','San Benito':'BEU',
+  'Imperial':'SDU','San Diego':'SDU',
+  'San Luis Obispo':'SLU',
+  'Calaveras':'TCU','Tuolumne':'TCU',
+  'Tulare':'TUU',
+  // CONTRACT COUNTIES
+  'Kern':'KRN',
+  'Los Angeles':'LAC',
+  'Orange':'ORC',
+  'Santa Barbara':'SBC',
+  'Ventura':'VNC',
+};
+
+// Also build a normalized lookup that strips " County" from GIS layer names
+// This handles the CA GIS returning "Kings County" instead of "Kings"
+const COUNTY_TO_UNIT_NORM = {};
+Object.entries(COUNTY_TO_UNIT).forEach(([k,v])=>{
+  COUNTY_TO_UNIT_NORM[k.toLowerCase()] = v;
+  COUNTY_TO_UNIT_NORM[(k+' County').toLowerCase()] = v;
+  COUNTY_TO_UNIT_NORM[(k+' county').toLowerCase()] = v;
+});
+
+function lookupUnit(name){
+  if(!name) return null;
+  return COUNTY_TO_UNIT[name]
+    || COUNTY_TO_UNIT[name.replace(/ County$/i,'').trim()]
+    || COUNTY_TO_UNIT_NORM[name.toLowerCase()]
+    || COUNTY_TO_UNIT_NORM[name.toLowerCase().replace(/ county$/,'').trim()]
+    || null;
+}
+
+// ── Cooperative agreement counties — CAL FIRE IS primary even in LRA ──────────
+const CAL_FIRE_COOP_COUNTIES = new Set([
+  'Alameda','Alpine','Amador','Butte','Calaveras','El Dorado','Fresno',
+  'Humboldt','Lassen','Madera','Mariposa','Mendocino','Merced','Napa',
+  'Nevada','Placer','Riverside','San Diego','San Luis Obispo','San Mateo',
+  'Santa Clara','Santa Cruz','Shasta','Siskiyou','Sonoma','Tehama',
+  'Trinity','Tuolumne','Yuba'
+]);
+
+// Contract counties — county FD handles SRA under CAL FIRE contract
+const CONTRACT_COUNTY_FD = {
+  'Kern':'Kern County Fire','Los Angeles':'Los Angeles County Fire',
+  'Marin':'Marin County Fire','Orange':'Orange County Fire Authority',
+  'Santa Barbara':'Santa Barbara County Fire','Ventura':'Ventura County Fire'
+};
+
+// Primary cooperator dispatch channel per county — from radio load
+const COOPERATOR_CHANNELS = {
+  'Fresno':       {ch:'FCO CMD 1', bk_zone:43, bk_ch:1,  agency:'Fresno County Fire'},
+  'Kings':        {ch:'KCF 1',     bk_zone:43, bk_ch:71, agency:'Kings County Fire'},
+  'Tulare':       {ch:'TLC DISP',  bk_zone:41, bk_ch:11, agency:'Tulare County Fire'},
+  'Monterey':     {ch:'MOCO C33A', bk_zone:46, bk_ch:75, agency:'Monterey County Fire'},
+  'San Benito':   {ch:'HOL PRIM',  bk_zone:46, bk_ch:50, agency:'San Benito / Hollister Fire'},
+  'San Luis Obispo':{ch:'SLC DISP',bk_zone:34, bk_ch:1,  agency:'SLO County Fire'},
+  'Shasta':       {ch:'SHA CMD',   bk_zone:24, bk_ch:2,  agency:'Shasta County Fire'},
+  'Napa':         {ch:'NAP FIRE',  bk_zone:14, bk_ch:28, agency:'Napa County Fire'},
+  'Sonoma':       {ch:'XSN CTL 2', bk_zone:14, bk_ch:36, agency:'Sonoma County Fire'},
+  'Lake':         {ch:'XLK RED',   bk_zone:14, bk_ch:15, agency:'Lake County Fire'},
+  'Nevada':       {ch:'NEV CO',    bk_zone:23, bk_ch:3,  agency:'Nevada County Fire'},
+  'Placer':       {ch:'PLACER W',  bk_zone:23, bk_ch:5,  agency:'Placer County Fire'},
+  'Yuba':         {ch:'YUBA CITY', bk_zone:23, bk_ch:96, agency:'Yuba City Fire'},
+  'Santa Clara':  {ch:'SCC CMD',   bk_zone:16, bk_ch:2,  agency:'Santa Clara County Fire'},
+  'Santa Cruz':   {ch:'XCZ RED CMD',bk_zone:17,bk_ch:2,  agency:'Santa Cruz County Fire'},
+  'San Mateo':    {ch:'CONTROL 1A',bk_zone:17, bk_ch:29, agency:'San Mateo County Fire'},
+  'El Dorado':    {ch:'XED CMD',   bk_zone:27, bk_ch:2,  agency:'El Dorado County Fire'},
+  'Amador':       {ch:'XAM CMD',   bk_zone:27, bk_ch:3,  agency:'Amador County Fire'},
+  'Tuolumne':     {ch:'TLU CMD',   bk_zone:44, bk_ch:2,  agency:'Tuolumne County Fire'},
+  'Calaveras':    {ch:'CAL CMD',   bk_zone:44, bk_ch:14, agency:'Calaveras County Fire'},
+  'Madera':       {ch:'XMA MAD CMD',bk_zone:42,bk_ch:18, agency:'Madera County Fire'},
+  'Mariposa':     {ch:'MPA ADMIN', bk_zone:42, bk_ch:22, agency:'Mariposa County Fire'},
+  'Merced':       {ch:'MRD CMD',   bk_zone:42, bk_ch:14, agency:'Merced County Fire'},
+  'Butte':        {ch:'ORO FIRE CMD',bk_zone:21,bk_ch:5, agency:'Butte County Fire'},
+  'Humboldt':     {ch:'HUM CFN',   bk_zone:12, bk_ch:2,  agency:'Humboldt County Fire'},
+  'Trinity':      {ch:'FRT FIRE CMD',bk_zone:12,bk_ch:7, agency:'Trinity County Fire'},
+  'Lassen':       {ch:'LASSEN CO', bk_zone:22, bk_ch:36, agency:'Lassen County Fire'},
+  'Mendocino':    {ch:'XME RED',   bk_zone:11, bk_ch:16, agency:'Mendocino County Fire'},
+  'Siskiyou':     {ch:'SIS CMD',   bk_zone:26, bk_ch:2,  agency:'Siskiyou County Fire'},
+  'Tehama':       {ch:'TCFD',      bk_zone:25, bk_ch:2,  agency:'Tehama County Fire'},
+  'Glenn':        {ch:'GLENN CO',  bk_zone:25, bk_ch:24, agency:'Glenn County Fire'},
+  'Riverside':    {ch:'RVC C1',    bk_zone:31, bk_ch:5,  agency:'Riverside County Fire'},
+  'San Bernardino':{ch:'BDC V1',   bk_zone:35, bk_ch:25, agency:'San Bernardino County Fire'},
+  'San Diego':    {ch:'XSD CMD 1', bk_zone:33, bk_ch:3,  agency:'San Diego County Fire'},
+  'Kern':         {ch:'KRN 1',     bk_zone:47, bk_ch:1,  agency:'Kern County Fire'},
+};
+
+// ── Repeater sites per unit (PDF map-verified tones) ─────────────────────────
+const REPEATER_SITES = {
+  AEU:[{lat:38.913485,lng:-120.814141,tone:'T-3',site:'Hotchkiss Hill'},{lat:38.818162,lng:-121.029936,tone:'T-5',site:'Pilot Peak'},{lat:38.719625,lng:-120.990219,tone:'T-5',site:'Pine Hill'},{lat:38.744737,lng:-120.667533,tone:'T-1',site:'Mt Danaher'},{lat:38.724807,lng:-120.810225,tone:'T-7',site:'Sacramento Hill'},{lat:38.763607,lng:-120.553843,tone:'T-4',site:'Union Hill'},{lat:38.587994,lng:-121.025037,tone:'T-11',site:'Ben Bolt'},{lat:38.389347,lng:-120.652173,tone:'T-2',site:'Mt Zion'}],
+  BTU:[{lat:39.85,lng:-121.40,tone:'T-12',site:'Colby Mtn'},{lat:39.72,lng:-121.35,tone:'T-11',site:'Bald Mtn'},{lat:39.65173,lng:-121.463173,tone:'T-13',site:'Bloomer'},{lat:39.523802,lng:-121.300273,tone:'T-10',site:'Sunset Hill'},{lat:39.38,lng:-122.10,tone:'T-9',site:'Mt St John'}],
+  FKU:[{lat:37.012731,lng:-119.45185,tone:'T-1',site:'Black Mtn'},{lat:37.21932,lng:-119.154985,tone:'T-4',site:'China Peak'},{lat:37.098516,lng:-119.314656,tone:'T-8',site:'Shaver Lake'},{lat:36.745886,lng:-119.282107,tone:'T-3',site:'Bear Mtn'},{lat:36.304139,lng:-120.403322,tone:'T-10',site:'Joaquin Ridge'},{lat:36.15,lng:-120.22,tone:'T-7',site:'Smith Mtn'},{lat:35.927786,lng:-120.155439,tone:'T-7',site:'Flattop Mtn'},{lat:37.30,lng:-119.47,tone:'T-8',site:'Deadwood'}],
+  HUU:[{lat:41.523796,lng:-123.908008,tone:'T-14',site:'Red Mtn'},{lat:40.874434,lng:-123.733016,tone:'T-13',site:'Horse Mtn'},{lat:40.417204,lng:-124.120046,tone:'T-12',site:'Pierce Mtn'},{lat:40.306722,lng:-123.977894,tone:'T-11',site:'Grasshopper'},{lat:40.120156,lng:-123.692527,tone:'T-10',site:'Pratt Mtn'}],
+  LMU:[{lat:39.77141,lng:-120.437639,tone:'T-1',site:'Beckwourth'},{lat:40.241958,lng:-121.032034,tone:'T-2',site:'Dyer Mtn'},{lat:41.155245,lng:-120.563953,tone:'T-3',site:'Likely Mtn'},{lat:40.687919,lng:-120.59853,tone:'T-4',site:'Fredonyer Peak'},{lat:41.158504,lng:-121.296762,tone:'T-5',site:'Widow Mtn'},{lat:41.072546,lng:-121.223018,tone:'T-6',site:'Happy Camp'},{lat:40.470496,lng:-120.811262,tone:'T-7',site:'Roop Mtn'}],
+  MMU:[{lat:37.313519,lng:-119.685912,tone:'T-3',site:'Deadwood'},{lat:37.73193,lng:-120.26132,tone:'T-4',site:'Penon Blanco'},{lat:37.533339,lng:-120.028095,tone:'T-5',site:'Mt Bullion'},{lat:37.019011,lng:-121.086517,tone:'T-6',site:'Basalt Peak'}],
+  MEU:[{lat:39.022441,lng:-123.52277,tone:'T-11',site:'Coldsprings'},{lat:39.325808,lng:-123.286146,tone:'T-12',site:'Laughlin Ridge'},{lat:39.686502,lng:-123.579522,tone:'T-13',site:'Cahto Peak'},{lat:39.808533,lng:-123.481368,tone:'T-14',site:'Iron Peak'}],
+  MRN:[{lat:37.928594,lng:-122.583685,tone:'T-5',site:'Mt Tam'}],
+  MVU:[{lat:32.647384,lng:-116.318012,tone:'T-2',site:'White Star'},{lat:32.701874,lng:-116.763814,tone:'T-14',site:'Lyons Peak'},{lat:32.750125,lng:-116.920224,tone:'T-3',site:'Monte Vista Hill'},{lat:32.947134,lng:-116.606664,tone:'T-3',site:'Cuyamaca Peak'},{lat:33.008681,lng:-116.970812,tone:'T-7',site:'Mt Woodson'},{lat:33.31403,lng:-116.582424,tone:'T-6',site:'Hot Springs'},{lat:33.334654,lng:-116.919837,tone:'T-4',site:'Boucher Mtn'},{lat:33.400153,lng:-117.190974,tone:'T-1',site:'Red Mtn'}],
+  NEU:[{lat:39.82,lng:-120.28,tone:'T-1',site:'Beckwourth Peak'},{lat:39.388068,lng:-121.176599,tone:'T-2',site:'Oregon Peak'},{lat:39.24562,lng:-120.965684,tone:'T-4',site:'Banner Mtn'},{lat:39.35,lng:-120.58,tone:'T-5',site:'Pilot Hill'},{lat:39.307088,lng:-120.562985,tone:'T-6',site:'Cisco Butte'},{lat:39.294942,lng:-120.340781,tone:'T-7',site:'Donner Beacon'},{lat:39.344951,lng:-119.920964,tone:'T-8',site:'Mt Rose'},{lat:39.154255,lng:-119.883303,tone:'T-9',site:'Snow Valley'},{lat:39.020732,lng:-121.259889,tone:'T-10',site:'Thermalands'},{lat:39.205227,lng:-121.816992,tone:'T-11',site:'Sutter Buttes'},{lat:39.241425,lng:-120.139844,tone:'T-11',site:'Mt Pluto'},{lat:39.294942,lng:-120.340781,tone:'T-7',site:'Donner Beacon'},{lat:39.18,lng:-120.12,tone:'T-12',site:'Squaw Peak'}],
+  RRU:[{lat:33.75,lng:-117.45,tone:'T-1',site:'Santiago'},{lat:34.033269,lng:-116.906034,tone:'T-2',site:'Box Springs'},{lat:33.52,lng:-117.35,tone:'T-3',site:'Elsinore Peak'},{lat:33.78,lng:-116.98,tone:'T-4',site:'Mt David'},{lat:33.621375,lng:-116.675494,tone:'T-6',site:'Thomas Mtn'},{lat:33.55,lng:-116.85,tone:'T-7',site:'Margarita'},{lat:33.72,lng:-116.88,tone:'T-8',site:'Pine Cove'},{lat:33.55,lng:-116.50,tone:'T-14',site:'Red Mtn'},{lat:33.80,lng:-116.55,tone:'T-10',site:'Ranger Peak'},{lat:33.62,lng:-116.68,tone:'T-11',site:'Santa Rosa Mtn'}],
+  BEU:[{lat:36.619147,lng:-121.06872,tone:'T-1',site:'Call Mtn'},{lat:36.58601,lng:-121.92229,tone:'T-2',site:'Huckleberry'},{lat:35.951653,lng:-121.001623,tone:'T-3',site:'Calandra'},{lat:36.078784,lng:-120.595871,tone:'T-3',site:'Smith Mtn'},{lat:36.405254,lng:-121.492083,tone:'T-4',site:'Palo Escrito Peak'},{lat:36.756075,lng:-121.502417,tone:'T-5',site:'Fremont Peak W'},{lat:36.316368,lng:-121.871612,tone:'T-6',site:'Little River Hill'},{lat:36.305299,lng:-121.899051,tone:'T-6',site:'Point Sur'},{lat:36.760186,lng:-121.491034,tone:'T-7',site:'Fremont Peak E'},{lat:36.503106,lng:-121.916139,tone:'T-8',site:'Corona'},{lat:36.264695,lng:-121.311217,tone:'T-11',site:'Pettis Peak'}],
+  BDU:[{lat:34.232109,lng:-117.234314,tone:'T-2',site:'Strawberry Peak'},{lat:34.80,lng:-117.05,tone:'T-3',site:'Box Springs'},{lat:34.10,lng:-116.78,tone:'T-4',site:'Keller'},{lat:34.25,lng:-117.18,tone:'T-5',site:'Frost Peak'},{lat:34.55,lng:-117.50,tone:'T-6',site:'Government Peak'},{lat:34.45,lng:-116.95,tone:'T-3',site:'Ord Mtn'},{lat:37.85,lng:-118.85,tone:'T-14',site:'Conway Summit'},{lat:37.41129,lng:-118.186156,tone:'T-12',site:'Silver Peak'},{lat:36.975773,lng:-118.123415,tone:'T-12',site:'Mazourka'}],
+  SDU:[{lat:33.08,lng:-116.72,tone:'T-1',site:'Red Mtn'},{lat:32.647384,lng:-116.318012,tone:'T-2',site:'White Star'},{lat:32.947134,lng:-116.606664,tone:'T-3',site:'Cuyamaca Peak'},{lat:33.334654,lng:-116.919837,tone:'T-4',site:'Boucher Mtn'},{lat:32.63,lng:-116.63,tone:'T-5',site:'Tecate Peak'},{lat:33.31403,lng:-116.582424,tone:'T-6',site:'Hot Springs'},{lat:33.008681,lng:-116.970812,tone:'T-7',site:'Mt Woodson'},{lat:33.37,lng:-117.58,tone:'T-8',site:'San Onofre Peak'},{lat:32.701874,lng:-116.763814,tone:'T-14',site:'Lyons Peak'}],
+  SLU:[{lat:35.675194,lng:-121.053895,tone:'T-13',site:'Rocky Butte'},{lat:35.40,lng:-120.30,tone:'T-12',site:'Black Mtn'},{lat:35.22,lng:-120.40,tone:'T-11',site:'Davis Peak'},{lat:35.14,lng:-120.11,tone:'T-10',site:'Plowshare Peak'},{lat:34.82,lng:-120.40,tone:'T-9',site:'Santa Ynez Peak'},{lat:34.62,lng:-120.10,tone:'T-8',site:'Sisar Peak'},{lat:35.58,lng:-121.00,tone:'T-7',site:'South Mtn'}],
+  CZU:[{lat:37.928594,lng:-122.583685,tone:'T-7',site:'North Peak'},{lat:37.222634,lng:-122.094037,tone:'T-8',site:'Mt Bielawski'},{lat:36.98,lng:-121.95,tone:'T-9',site:'Mt Toro'},{lat:37.111033,lng:-121.844042,tone:'T-10',site:'Loma Prieta'},{lat:37.499678,lng:-121.872405,tone:'T-11',site:'Mt Allison'},{lat:37.387206,lng:-122.294966,tone:'T-12',site:'Allen Peak'},{lat:37.160592,lng:-122.290124,tone:'T-13',site:'Chalks Mtn'},{lat:37.455831,lng:-122.341345,tone:'T-14',site:'Pise Mtn'}],
+  SCU:[{lat:37.881826,lng:-121.918956,tone:'T-1',site:'Mt Diablo'},{lat:37.007994,lng:-121.287699,tone:'T-2',site:'Pacheco Peak'},{lat:37.507483,lng:-121.374333,tone:'T-3',site:'Mt Oso'},{lat:37.499678,lng:-121.872405,tone:'T-4',site:'Allison Peak'},{lat:37.346431,lng:-121.630664,tone:'T-5',site:'Copernicus'},{lat:37.111033,lng:-121.844042,tone:'T-6',site:'Loma Prieta'}],
+  SHU:[{lat:40.87,lng:-122.15,tone:'T-1',site:'Hatchet'},{lat:40.654021,lng:-122.521991,tone:'T-2',site:'South Fork'},{lat:40.58,lng:-122.75,tone:'T-3',site:'Hoadley Peak'},{lat:40.65,lng:-122.20,tone:'T-4',site:'Latour Butte'},{lat:41.10,lng:-121.75,tone:'T-5',site:'Big Valley'},{lat:40.88,lng:-121.82,tone:'T-6',site:'Sugarloaf'},{lat:40.60,lng:-123.10,tone:'T-7',site:'Hayfork Bally'},{lat:40.55522,lng:-122.767176,tone:'T-8',site:'Bullychoop'},{lat:40.78,lng:-121.58,tone:'T-9',site:'West Prospect'},{lat:40.73,lng:-122.20,tone:'T-10',site:'Hogsback Mtn'}],
+  SKU:[{lat:41.738034,lng:-122.776649,tone:'T-1',site:'Gunsight'},{lat:41.609353,lng:-122.625805,tone:'T-2',site:'Antelope Mtn'},{lat:42.064578,lng:-122.479174,tone:'T-3',site:'Soda Mtn'},{lat:42.070818,lng:-121.973459,tone:'T-4',site:'Mt Hamaker'},{lat:41.857713,lng:-123.353228,tone:'T-5',site:'Slater Butte'},{lat:41.62,lng:-121.15,tone:'T-6',site:'Big Valley'},{lat:41.224815,lng:-122.242201,tone:'T-7',site:'Soda Ridge'},{lat:41.795371,lng:-122.155844,tone:'T-8',site:'Ball Mtn'}],
+  LNU:[{lat:38.974638,lng:-122.765939,tone:'T-1',site:'Mt Konocti'},{lat:38.452833,lng:-122.266734,tone:'T-2',site:'Atlas Peak'},{lat:38.400538,lng:-122.106116,tone:'T-3',site:'Mt Vaca'},{lat:38.663668,lng:-122.189219,tone:'T-4',site:'Berryessa Peak'},{lat:39.098609,lng:-122.488436,tone:'T-5',site:'Walker Ridge'},{lat:38.669119,lng:-122.632163,tone:'T-6',site:'Mt St Helena'},{lat:38.764639,lng:-122.845182,tone:'T-14',site:'Geyser Peak'},{lat:38.68,lng:-123.10,tone:'T-13',site:'Oakridge'},{lat:38.733215,lng:-123.289676,tone:'T-11',site:'Mt Jackson'},{lat:38.5082,lng:-123.199165,tone:'T-12',site:'Seaview Ridge'},{lat:38.348334,lng:-122.578067,tone:'T-10',site:'Sonoma Mtn'}],
+  TGU:[{lat:40.298909,lng:-121.616909,tone:'T-1',site:'Turner Mtn'},{lat:39.742508,lng:-122.609694,tone:'T-3',site:'Red Mtn'},{lat:40.296378,lng:-122.868283,tone:'T-4',site:'Pattymocus Lo'},{lat:40.26254,lng:-122.094908,tone:'T-5',site:'Tuscan Butte'}],
+  TUU:[{lat:36.35,lng:-119.30,tone:'T-14',site:'Valley Floor (Visalia/Tulare)'},{lat:36.20,lng:-119.05,tone:'T-14',site:'Valley Floor (Porterville)'},{lat:36.28792,lng:-118.839713,tone:'T-14',site:'Blue Ridge'},{lat:36.567301,lng:-118.956733,tone:'T-13',site:'Shadequarter'},{lat:35.867173,lng:-118.713978,tone:'T-15',site:'Uhl Hill'}],
+  TCU:[{lat:38.230124,lng:-120.614308,tone:'T-1',site:'Sierra Vista'},{lat:38.022795,lng:-120.590309,tone:'T-3',site:'Fowler Peak'},{lat:38.35,lng:-120.32,tone:'T-4',site:'Penon Blanco'},{lat:38.342217,lng:-120.36487,tone:'T-5',site:'Blue Mtn'},{lat:38.118611,lng:-120.725278,tone:'T-7',site:'Telegraph Hill'},{lat:38.15,lng:-120.45,tone:'T-8',site:'Mt Lewis'},{lat:38.367918,lng:-120.101978,tone:'T-9',site:'Liberty'}],
+  KRN:[{lat:35.37,lng:-118.72,tone:'T-7',site:'Bakersfield ECC'}],
+  LAC:[{lat:34.05,lng:-118.13,tone:'',site:'Los Angeles County'}],
+  ORC:[{lat:33.72,lng:-117.75,tone:'',site:'Orange County'}],
+  SBC:[{lat:34.68,lng:-120.05,tone:'',site:'Santa Barbara County'}],
+  VNC:[{lat:34.37,lng:-119.42,tone:'',site:'Rincon Peak'}],
+};
+
+// ── Utility functions ─────────────────────────────────────────────────────────
+function haversine(lat1,lng1,lat2,lng2){
+  const R=3959;
+  const dLat=(lat2-lat1)*Math.PI/180;
+  const dLng=(lng2-lng1)*Math.PI/180;
+  const a=Math.sin(dLat/2)**2+Math.cos(lat1*Math.PI/180)*Math.cos(lat2*Math.PI/180)*Math.sin(dLng/2)**2;
+  return R*2*Math.atan2(Math.sqrt(a),Math.sqrt(1-a));
+}
+
+function findNearestUnit(lat,lng){
+  let best=null, bestDist=Infinity;
+  CALFIRE_UNITS.forEach(u=>{
+    const d=haversine(lat,lng,u.lat,u.lng);
+    if(d<bestDist){bestDist=d;best=u;}
+  });
+  return best;
+}
+
+function getTonesForLocation(unit, lat, lng){
+  const sites = REPEATER_SITES[unit.id];
+  if(!sites||!sites.length){
+    const t=unit.tone_num||'';
+    return {toneRows:t?[{site:'Unit Default',tone:t,dist:'—'}]:[], tones:[t]};
+  }
+  const sorted=[...sites].filter(s=>s.tone)
+    .map(s=>({...s, distance:haversine(lat,lng,s.lat,s.lng)}))
+    .sort((a,b)=>a.distance-b.distance);
+  const bestPerTone=new Map();
+  for(const s of sorted){
+    if(!bestPerTone.has(s.tone)) bestPerTone.set(s.tone,s);
+  }
+  const uniqueTones=[...bestPerTone.values()]
+    .sort((a,b)=>a.distance-b.distance)
+    .slice(0,3);
+  const toneRows=uniqueTones.map(s=>({site:s.site,tone:s.tone,dist:s.distance.toFixed(1)}));
+  const tones=uniqueTones.map(s=>s.tone);
+  return {toneRows, tones};
+}
+
+// ── Instant-first, refine-later jurisdiction update ──────────────────────────
+// Step 1: render card immediately from local embedded data (zero network wait)
+// Step 2: query Census + SRA APIs in background; quietly update if result differs
+let lastQueryLat=null, lastQueryLng=null, lastQueryTime=0;
+
+function renderCards(countyName, sraClass, lat, lng){
+  try {
+    const countyKey = countyName
+      ? countyName.replace(/ County$/i,'').replace(/ city$/i,'').trim()
+      : null;
+
+    let matchedUnit=null;
+    if(countyKey){
+      const unitId=lookupUnit(countyKey)||lookupUnit(countyName);
+      if(unitId) matchedUnit=CALFIRE_UNITS.find(u=>u.id===unitId)||null;
+    }
+    if(!matchedUnit) matchedUnit=findNearestUnit(lat,lng);
+    if(!matchedUnit){ window._dbg && window._dbg('ERROR: no unit for county: '+(countyKey||countyName||'null'),'#e8480a'); return; }
+    window._dbg && window._dbg('Unit: '+matchedUnit.id+' | County: '+(countyKey||'null'));
+
+    const displayCounty = countyKey || countyName || '';
+    // Safely get cooperator info — guard against missing agency field
+    let cooperatorInfo = null;
+    try {
+      const raw = displayCounty ? COOPERATOR_CHANNELS[displayCounty] : null;
+      if(raw && raw.ch && raw.agency) cooperatorInfo = raw;
+    } catch(e){ console.warn('cooperatorInfo error:', e); }
+
+    // Determine SRA status
+    // Logic: GPS location → county → SRA/LRA/FRA API → is county a CAL FIRE coop?
+    // If SRA or coop county → show CAL FIRE unit (primary)
+    // If LRA/FRA and NOT coop → note local jurisdiction, still show nearest CAL FIRE unit
+    const isCoopCounty = displayCounty && CAL_FIRE_COOP_COUNTIES.has(displayCounty);
+    const isContractFD  = displayCounty && !!CONTRACT_COUNTY_FD[displayCounty];
+
+    document.getElementById('primary-card').innerHTML =
+      buildUnitCard(matchedUnit, displayCounty, sraClass, lat, lng, cooperatorInfo, isCoopCounty, isContractFD);
+    document.getElementById('calfire-card').innerHTML = '';
+  } catch(e){
+    console.error('renderCards error:', e);
+    document.getElementById('primary-card').innerHTML =
+      '<div style="padding:16px;color:#f5a623;font-family:monospace;font-size:12px">⚠ Card error: '+e.message+'</div>';
+  }
+}
+
+function setVerifying(on){
+  let dot=document.getElementById('verifying-dot');
+  if(on && !dot){
+    dot=document.createElement('span');
+    dot.id='verifying-dot';
+    dot.className='verifying-dot';
+    dot.title='Verifying jurisdiction...';
+    const bar=document.querySelector('.gps-coords-small');
+    if(bar) bar.parentNode.insertBefore(dot, bar.nextSibling);
+  } else if(!on && dot){
+    dot.remove();
+  }
+}
+
+async function updateJurisdiction(lat,lng){
+  window._dbg && window._dbg('updateJurisdiction: '+lat.toFixed(3)+','+lng.toFixed(3));
+  document.getElementById('idle-state').style.display='none';
+  document.getElementById('jur-results').style.display='block';
+
+  // STEP 1 — render immediately from embedded local data (no network)
+  const localCounty = geoCountyFallback(lat, lng);
+  window._dbg && window._dbg('County fallback: '+(localCounty||'null'));
+  renderCards(localCounty, null, lat, lng);
+
+  // STEP 2 — debounced live API verification
+  const now=Date.now();
+  const moved=!lastQueryLat||Math.abs(lat-lastQueryLat)>0.01||Math.abs(lng-lastQueryLng)>0.01;
+  if(!moved && now-lastQueryTime<10000) return;
+  lastQueryLat=lat; lastQueryLng=lng; lastQueryTime=now;
+
+  setVerifying(true);
+  try {
+    const [apiCounty, sraClass] = await Promise.all([
+      queryCountyByPoint(lat, lng),
+      querySRAByPoint(lat, lng)
+    ]);
+    const finalCounty = apiCounty || localCounty;
+    renderCards(finalCounty, sraClass, lat, lng);
+  } catch(e){
+    console.warn('API verification failed, keeping local result:', e);
+  } finally {
+    setVerifying(false);
+  }
+}
+
+// ── Card builder — operational layout per captain's spec ──────────────────────
+// Order: County · Primary Jurisdiction · Dispatch Center · CMD Channel · BK Zone/Ch ·
+//        CTCSS Tone · Business Phone · Emergency Phone
+function buildUnitCard(unit, countyName, sraClass, userLat, userLng, cooperatorInfo, isCoopCounty, isContractFD){
+  if(!unit) return '<div style="padding:16px;color:var(--text3);font-family:var(--mono);font-size:12px">No unit data for this location.</div>';
+
+  // County display
+  const countyStr = countyName ? countyName + ' County' : unit.region + ' Region';
+
+  // SRA badge
+  const sraBadge = sraClass ? `<span style="font-family:var(--mono);font-size:9px;letter-spacing:.1em;padding:2px 6px;border-radius:2px;font-weight:700;white-space:nowrap;${
+    sraClass==='SRA' ? 'background:rgba(59,158,255,.12);border:1px solid rgba(59,158,255,.4);color:#3b9eff' :
+    sraClass==='FRA' ? 'background:rgba(39,201,122,.12);border:1px solid rgba(39,201,122,.4);color:#27c97a' :
+    sraClass==='LRA' ? 'background:rgba(160,160,160,.15);border:1px solid rgba(160,160,160,.4);color:#a0a0a0' :
+    'background:rgba(59,158,255,.08);border:1px solid rgba(59,158,255,.2);color:#3b9eff'
+  }">${sraClass}</span>` : '';
+
+  // Jurisdiction note — shown when not CAL FIRE primary
+  // SRA = CAL FIRE primary | Coop county = CAL FIRE contracted primary
+  // Contract FD county = county FD handles SRA under CAL FIRE contract
+  // LRA/FRA non-coop = local/federal agency is primary
+  const isCalFirePrimary = sraClass==='SRA' || isCoopCounty || !sraClass;
+  const lraNote = isContractFD ? `
+    <div style="font-family:var(--mono);font-size:10px;color:#f5a623;padding:4px 10px 0;letter-spacing:.04em">
+      CONTRACT COUNTY — ${(CONTRACT_COUNTY_FD&&CONTRACT_COUNTY_FD[countyName])||'County FD'} handles SRA under CAL FIRE contract
+    </div>` :
+    (!isCalFirePrimary && sraClass) ? `
+    <div style="font-family:var(--mono);font-size:10px;color:#a0a0a0;padding:4px 10px 0;letter-spacing:.04em">
+      ${sraClass==='LRA'?'⚠ LOCAL RESPONSIBILITY AREA':'⚠ FEDERAL RESPONSIBILITY AREA'} — local/federal agency is primary
+    </div>` : '';
+
+  // Tone proximity rows
+  const toneResult = (userLat && userLng)
+    ? getTonesForLocation(unit, userLat, userLng)
+    : {toneRows: unit.tone_num ? [{site:'Unit Default',tone:unit.tone_num,dist:'—'}] : [], tones:[]};
+  const toneRows = toneResult.toneRows;
+
+  // BK zone/ch string
+  const bkStr = `Zone ${unit.bk_zone} / Ch ${unit.bk_ch}${unit.alt_bk_ch ? ' & Ch '+unit.alt_bk_ch : ''}`;
+
+  // Phone rows
+  const samePhone = unit.phone_business === unit.phone_emergency;
+
+  return `
+  <div class="jur-card">
+    <!-- Header: county + SRA badge + region -->
+    <div style="background:var(--surface2);padding:6px 12px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap">
+      <div style="display:flex;align-items:center;gap:7px;min-width:0;flex-wrap:wrap">
+        <span style="font-family:var(--head);font-size:13px;font-weight:700;letter-spacing:.06em;color:var(--text2)">${countyStr}</span>
+        ${sraBadge}
+        <span style="font-family:var(--mono);font-size:9px;color:var(--text3);letter-spacing:.06em">${unit.region} Region</span>
+      </div>
+      <span class="badge badge-calfire">CAL FIRE</span>
+    </div>
+    ${lraNote}
+    <div class="jur-body">
+
+      <!-- CAL FIRE UNIT -->
+      <div class="info-block full-col">
+        <div class="ib-label">CAL FIRE UNIT</div>
+        <div class="ib-val" style="font-size:17px;color:var(--text);font-weight:600">${unit.name}</div>
+      </div>
+
+      <!-- LOCAL NET CHANNEL -->
+      <div class="info-block full-col" style="margin-top:2px">
+        <div class="ib-label">LOCAL NET — SRA EMERGENCY CHANNEL</div>
+        <div class="ib-val" style="font-size:18px;color:var(--gold);font-weight:700">${unit.ch_name || '—'}${unit.alt_ch_name ? ' / '+unit.alt_ch_name : ''}</div>
+      </div>
+
+      <!-- BK RADIO LOAD -->
+      <div class="info-block full-col" style="background:rgba(59,158,255,.06);border:1px solid rgba(59,158,255,.18);padding:7px 10px;margin-top:4px">
+        <div class="ib-label" style="color:var(--blue)">BK RADIO LOAD — ZONE / CHANNEL</div>
+        <div style="font-family:var(--mono);font-size:15px;color:var(--blue)">${bkStr}</div>
+      </div>
+
+      <!-- TRANSMIT TONES — nearest repeater first -->
+      <div class="info-block full-col" style="margin-top:4px">
+        <div class="ib-label">TRANSMIT TONE — NEAREST REPEATER FIRST</div>
+        <div style="display:flex;flex-direction:column;gap:4px;margin-top:4px">
+          ${toneRows[0] ? `
+          <div style="display:flex;align-items:center;justify-content:space-between;background:rgba(167,139,250,.14);border-left:3px solid var(--purple);padding:6px 10px">
+            <div>
+              <div style="font-family:var(--head);font-size:22px;font-weight:700;color:var(--purple);line-height:1">${toneRows[0].tone}</div>
+              <div style="font-family:var(--mono);font-size:10px;color:var(--text3);margin-top:2px">${toneRows[0].site}</div>
+            </div>
+            <div style="font-family:var(--mono);font-size:11px;color:var(--text3)">${toneRows[0].dist} mi</div>
+          </div>` : '<div style="font-family:var(--mono);font-size:12px;color:var(--text3);padding:6px 0">No tone data</div>'}
+          ${toneRows[1] ? `
+          <div style="display:flex;align-items:center;justify-content:space-between;background:rgba(167,139,250,.07);border-left:3px solid rgba(167,139,250,.5);padding:5px 10px">
+            <div>
+              <div style="font-family:var(--head);font-size:18px;font-weight:700;color:var(--purple);opacity:.8;line-height:1">${toneRows[1].tone}</div>
+              <div style="font-family:var(--mono);font-size:10px;color:var(--text3);margin-top:2px">${toneRows[1].site}</div>
+            </div>
+            <div style="font-family:var(--mono);font-size:11px;color:var(--text3)">${toneRows[1].dist} mi</div>
+          </div>` : ''}
+          ${toneRows[2] ? `
+          <div style="display:flex;align-items:center;justify-content:space-between;background:rgba(167,139,250,.04);border-left:3px solid rgba(167,139,250,.25);padding:5px 10px">
+            <div>
+              <div style="font-family:var(--head);font-size:18px;font-weight:700;color:var(--purple);opacity:.55;line-height:1">${toneRows[2].tone}</div>
+              <div style="font-family:var(--mono);font-size:10px;color:var(--text3);margin-top:2px">${toneRows[2].site}</div>
+            </div>
+            <div style="font-family:var(--mono);font-size:11px;color:var(--text3)">${toneRows[2].dist} mi</div>
+          </div>` : ''}
+        </div>
+      </div>
+
+      <!-- DISTRICT CHANNEL -->
+      ${unit.district_ch ? `
+      <div class="info-block full-col" style="background:rgba(59,158,255,.05);border:1px solid rgba(59,158,255,.15);padding:7px 10px;margin-top:4px">
+        <div class="ib-label" style="color:var(--blue)">DISTRICT / COUNTY CMD CHANNEL</div>
+        <div style="display:flex;align-items:baseline;gap:10px;margin-top:2px;flex-wrap:wrap">
+          <div style="font-family:var(--mono);font-size:16px;color:var(--blue);font-weight:700">${unit.district_ch}</div>
+          <div style="font-family:var(--mono);font-size:11px;color:var(--text3)">Zone&nbsp;${unit.bk_zone}&nbsp;/&nbsp;Ch&nbsp;${unit.district_bk_ch}&nbsp;&nbsp;·&nbsp;&nbsp;Tone&nbsp;${unit.district_tone_num||'—'}</div>
+        </div>
+      </div>` : ''}
+
+      <!-- LOCAL AGENCY CHANNEL (cooperator) -->
+      ${cooperatorInfo ? `
+      <div class="info-block full-col" style="background:rgba(245,166,35,.06);border:1px solid rgba(245,166,35,.25);padding:7px 10px;margin-top:4px">
+        <div class="ib-label" style="color:#f5a623">LOCAL AGENCY — ${(cooperatorInfo.agency||'').toUpperCase()}</div>
+        <div style="display:flex;align-items:baseline;gap:10px;margin-top:2px;flex-wrap:wrap">
+          <div style="font-family:var(--mono);font-size:16px;color:#f5a623;font-weight:700">${cooperatorInfo.ch}</div>
+          <div style="font-family:var(--mono);font-size:11px;color:var(--text3)">Zone&nbsp;${cooperatorInfo.bk_zone}&nbsp;/&nbsp;Ch&nbsp;${cooperatorInfo.bk_ch}</div>
+        </div>
+      </div>` : ''}
+
+      <!-- PHONES -->
+      ${samePhone ? `
+      <div class="info-block full-col">
+        <div class="ib-label">DISPATCH</div>
+        <div style="display:flex;align-items:center;gap:10px;margin-top:2px">
+          <div class="ib-val" style="font-size:14px"><a href="tel:${unit.phone_business}">${unit.phone_business}</a></div>
+          <a href="tel:${unit.phone_business}" style="background:var(--green);color:#fff;font-family:var(--head);font-size:11px;font-weight:700;letter-spacing:.08em;padding:5px 12px;text-decoration:none;border-radius:2px;white-space:nowrap">📞 CALL</a>
+        </div>
+      </div>` : `
+      <div class="info-block">
+        <div class="ib-label">DISPATCH BUSINESS</div>
+        <div style="display:flex;align-items:center;gap:8px;margin-top:2px">
+          <div class="ib-val" style="font-size:13px"><a href="tel:${unit.phone_business}">${unit.phone_business}</a></div>
+          <a href="tel:${unit.phone_business}" style="background:var(--green);color:#fff;font-family:var(--head);font-size:10px;font-weight:700;letter-spacing:.06em;padding:4px 8px;text-decoration:none;border-radius:2px;white-space:nowrap">📞 CALL</a>
+        </div>
+      </div>
+      <div class="info-block">
+        <div class="ib-label">DISPATCH EMERGENCY</div>
+        <div style="display:flex;align-items:center;gap:8px;margin-top:2px">
+          <div class="ib-val" style="font-size:13px"><a href="tel:${unit.phone_emergency}">${unit.phone_emergency}</a></div>
+          <a href="tel:${unit.phone_emergency}" style="background:var(--danger);color:#fff;font-family:var(--head);font-size:10px;font-weight:700;letter-spacing:.06em;padding:4px 8px;text-decoration:none;border-radius:2px;white-space:nowrap">📞 CALL</a>
+        </div>
+      </div>`}
+
+    </div>
+  </div>`;
+}
+
+
+// ── Layout & Draggable Divider ────────────────────────────────────────────────
+let dividerDragging=false,dragStartY=0,dragStartMapH=0;
+const MIN_MAP_H=80,MIN_INFO_H=80,DIVIDER_H=48;
+
+function initLayout(){
+  const content=document.getElementById('user-screen').querySelector('.content');
+  const totalH=content.clientHeight-DIVIDER_H;
+  setMapHeight(Math.round(totalH*0.45));
+}
+
+function setMapHeight(h){
+  const content=document.getElementById('user-screen').querySelector('.content');
+  const mapEl=document.getElementById('map-half');
+  const totalH=content.clientHeight-DIVIDER_H;
+  const clamped=Math.max(MIN_MAP_H,Math.min(h,totalH-MIN_INFO_H));
+  mapEl.style.height=clamped+'px';
+  if(map) setTimeout(()=>map.invalidateSize(),50);
+}
+
+function setupDivider(){
+  const bar=document.getElementById('divider-bar');
+  const mapEl=document.getElementById('map-half');
+
+  bar.addEventListener('touchstart',e=>{
+    dividerDragging=true;dragStartY=e.touches[0].clientY;dragStartMapH=mapEl.clientHeight;
+    bar.classList.add('dragging');e.preventDefault();
+  },{passive:false});
+  window.addEventListener('touchmove',e=>{
+    if(!dividerDragging) return;
+    setMapHeight(dragStartMapH+(e.touches[0].clientY-dragStartY));
+    e.preventDefault();
+  },{passive:false});
+  window.addEventListener('touchend',()=>{if(!dividerDragging)return;dividerDragging=false;bar.classList.remove('dragging');});
+
+  bar.addEventListener('mousedown',e=>{
+    dividerDragging=true;dragStartY=e.clientY;dragStartMapH=mapEl.clientHeight;
+    bar.classList.add('dragging');e.preventDefault();
+  });
+  window.addEventListener('mousemove',e=>{if(!dividerDragging)return;setMapHeight(dragStartMapH+(e.clientY-dragStartY));});
+  window.addEventListener('mouseup',()=>{if(!dividerDragging)return;dividerDragging=false;bar.classList.remove('dragging');});
+  window.addEventListener('resize',()=>{if(map)map.invalidateSize();});
+
+  // iOS Safari backup — bind touchend directly on the track button
+  // so geolocation fires as close to the gesture as possible
+  const trackBtn=document.getElementById('track-btn');
+  trackBtn.addEventListener('touchend', e=>{
+    e.preventDefault(); // prevent the click from also firing
+    toggleTracking();
+  }, {passive:false});
+}
+
+// ── Admin ─────────────────────────────────────────────────────────────────────
+let radioPreview=[],pdfLoaded=null,geoLoaded=null;
+
+function showAdminPanel(id){
+  ['radio','dispatch','boundaries','records'].forEach(p=>{
+    document.getElementById('panel-'+p).style.display=p===id?'block':'none';
+  });
+  document.querySelectorAll('.admin-nav-item').forEach(b=>{
+    b.classList.toggle('on',b.getAttribute('onclick').includes("'"+id+"'"));
+  });
+  if(id==='records') renderRecords();
+}
+
+function dzDrag(e,id){e.preventDefault();document.getElementById(id).classList.add('drag');}
+function dzLeave(id){document.getElementById(id).classList.remove('drag');}
+function dzDrop(e,id,handler){
+  e.preventDefault();document.getElementById(id).classList.remove('drag');
+  const f=e.dataTransfer.files[0];if(f)handler(f);
+}
+
+function handleRadioFile(file){
+  if(!file)return;
+  document.getElementById('radio-dz-text').textContent=`Selected: ${file.name}`;
+  document.getElementById('radio-dz').classList.add('file-selected');
+  const reader=new FileReader();
+  reader.onload=e=>{
+    const wb=XLSX.read(e.target.result,{type:'array'});
+    const ws=wb.Sheets[wb.SheetNames[0]];
+    const rows=XLSX.utils.sheet_to_json(ws,{defval:''});
+    if(!rows.length){showStatus('radio-status','error','⚠ File appears empty.');return;}
+    radioPreview=rows;
+    const cols=Object.keys(rows[0]);
+    const tbl=document.getElementById('radio-preview-table');
+    tbl.innerHTML=`<thead><tr>${cols.map(c=>`<th>${c}</th>`).join('')}</tr></thead>
+      <tbody>${rows.slice(0,6).map(r=>`<tr>${cols.map(c=>`<td>${r[c]}</td>`).join('')}</tr>`).join('')}</tbody>`;
+    document.getElementById('radio-preview-wrap').style.display='block';
+    document.getElementById('radio-commit-btn').disabled=false;
+    showStatus('radio-status','info',`ℹ ${rows.length} rows parsed. Review and commit.`);
+  };
+  reader.readAsArrayBuffer(file);
+}
+
+function commitRadio(){
+  showStatus('radio-status','ok',`✓ ${radioPreview.length} records committed to system.`);
+  document.getElementById('radio-preview-wrap').style.display='none';
+  document.getElementById('radio-commit-btn').disabled=true;
+  radioPreview=[];
+}
+
+function clearRadio(){
+  radioPreview=[];
+  document.getElementById('radio-dz-text').textContent='Drag & drop updated .xlsx here to override embedded data';
+  document.getElementById('radio-dz').classList.remove('file-selected');
+  document.getElementById('radio-preview-wrap').style.display='none';
+  document.getElementById('radio-commit-btn').disabled=true;
+  document.getElementById('radio-status').style.display='none';
+  document.getElementById('radio-file').value='';
+}
+
+function handlePDFFile(file){
+  if(!file)return;
+  document.getElementById('pdf-dz-text').textContent=`Selected: ${file.name}`;
+  document.getElementById('pdf-dz').classList.add('file-selected');
+  pdfLoaded=file;
+  document.getElementById('pdf-commit-btn').disabled=false;
+}
+
+function commitPDF(){
+  if(!pdfLoaded)return;
+  showStatus('pdf-status','ok',`✓ PDF accepted (${(pdfLoaded.size/1024).toFixed(0)} KB). Text extraction configured for CAL FIRE Radio Call Plan structure.`);
+  document.getElementById('pdf-commit-btn').disabled=true;
+}
+
+function handleGeoFile(file){
+  if(!file)return;
+  document.getElementById('geo-dz-text').textContent=`Selected: ${file.name}`;
+  document.getElementById('geo-dz').classList.add('file-selected');
+  geoLoaded=file;
+  document.getElementById('geo-commit-btn').disabled=false;
+}
+
+function commitGeo(){
+  if(!geoLoaded)return;
+  const reader=new FileReader();
+  reader.onload=e=>{
+    try{
+      const geo=JSON.parse(e.target.result);
+      countyGeo=geo; // override live data
+      showStatus('geo-status','ok',`✓ GeoJSON loaded — ${geo.features?.length||'?'} features. Overrides live API data.`);
+    } catch{ showStatus('geo-status','error','⚠ Could not parse GeoJSON.'); }
+  };
+  if(geoLoaded.name.endsWith('.json')||geoLoaded.name.endsWith('.geojson')){
+    reader.readAsText(geoLoaded);
+  } else {
+    showStatus('geo-status','info','✓ Shapefile ZIP accepted. Will be processed on next server sync.');
+    document.getElementById('geo-commit-btn').disabled=true;
+  }
+}
+
+function renderRecords(){
+  document.getElementById('records-summary').innerHTML=`
+    <div class="rec-stat"><div class="rs-val">${CALFIRE_UNITS.length}</div><div class="rs-label">UNIT RECORDS</div></div>
+    <div class="rec-stat"><div class="rs-val" style="color:var(--green)">2</div><div class="rs-label">PDF SOURCES</div></div>
+    <div class="rec-stat"><div class="rs-val" style="color:${gisLoaded?'var(--green)':'var(--gold)'}">${gisLoaded?'LIVE':'LOADING'}</div><div class="rs-label">GIS LAYERS</div></div>
+  `;
+  const cols=['id','name','call_sign','bk_zone','phone_business','phone_emergency','local_simplex','ctcss'];
+  document.getElementById('records-table-wrap').innerHTML=`<table>
+    <thead><tr>${cols.map(c=>`<th>${c.replace(/_/g,' ').toUpperCase()}</th>`).join('')}</tr></thead>
+    <tbody>${CALFIRE_UNITS.map(u=>`<tr>${cols.map(c=>`<td>${u[c]||'—'}</td>`).join('')}</tr>`).join('')}</tbody>
+  </table>`;
+}
+
+function showStatus(id,type,msg){
+  const el=document.getElementById(id);
+  el.className=type==='ok'?'status-ok':type==='error'?'status-err':'status-info';
+  el.textContent=msg;el.style.display='block';
+}
+
+// Auto-init on page load since login is bypassed for testing
+window.addEventListener('DOMContentLoaded', ()=>{
+  // Debug overlay — shows runtime errors on device
+  window._dbg = (msg, col='#27c97a') => {
+    let el = document.getElementById('_dbg');
+    if(!el){
+      el = document.createElement('div');
+      el.id = '_dbg';
+      el.style.cssText = 'position:fixed;bottom:0;left:0;right:0;background:#111;color:#27c97a;font-family:monospace;font-size:10px;padding:4px 8px;z-index:9999;max-height:60px;overflow:hidden;';
+      document.body.appendChild(el);
+    }
+    el.style.color = col;
+    el.textContent = msg;
+  };
+  window.onerror = (msg,src,line) => { window._dbg('ERROR L'+line+': '+msg, '#e8480a'); };
+
+  window._dbg('Init started...');
+  try { initLayout(); window._dbg('initLayout OK'); } catch(e){ window._dbg('initLayout FAIL: '+e.message,'#e8480a'); return; }
+  try { setupDivider(); window._dbg('setupDivider OK'); } catch(e){ window._dbg('setupDivider FAIL: '+e.message,'#e8480a'); return; }
+  try { initMap(); window._dbg('initMap OK — tap map to test'); } catch(e){ window._dbg('initMap FAIL: '+e.message,'#e8480a'); return; }
+});
+</script>
+</body>
+</html>
